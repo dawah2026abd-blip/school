@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ورشة الهاتف الأرضي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #1f2529;
+    --ivory: #ece4d4;
+    --brass: #c9a227;
+    --guide: #6fd98a;
+    --muted: #b4bcb7;
+    --line: rgba(236,228,212,0.12);
+    --panel: rgba(31,37,41,0.88);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; background: var(--bg); color: var(--ivory); font-family: 'Tajawal', sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; touch-action: none; }
+  #stage canvas { display: block; }
+
+  header {
+    position: fixed; top: 20px; right: 24px; left: 24px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+    pointer-events: none;
+  }
+  .title h1 { font-size: 26px; font-weight: 800; line-height: 1.2; text-wrap: balance; }
+  .title p { margin-top: 6px; font-size: 14px; color: var(--muted); line-height: 1.5; max-width: 44ch; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; pointer-events: auto; }
+
+  button {
+    font-family: inherit; font-size: 14px; font-weight: 500;
+    color: var(--ivory); background: rgba(236,228,212,0.08);
+    border: 1px solid rgba(236,228,212,0.18); border-radius: 999px;
+    padding: 8px 16px; cursor: pointer; transition: background .2s, border-color .2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:hover { background: rgba(236,228,212,0.16); }
+  button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line); border-radius: 16px; padding: 16px;
+  }
+  .panel h2 { font-size: 13px; font-weight: 700; color: var(--brass); letter-spacing: .02em; margin-bottom: 10px; }
+
+  .phone-panel {
+    position: fixed; top: 120px; left: 24px; width: 240px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .wide { width: 100%; border-radius: 12px; }
+  .status { font-size: 13px; color: var(--muted); line-height: 1.6; min-height: 3.2em; }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .keypad button { padding: 8px 0; font-size: 18px; font-weight: 700; border-radius: 12px; }
+  .keypad button[data-digit="0"] { grid-column: 2; }
+  .readout { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .readout b { color: var(--ivory); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .dots { display: flex; gap: 5px; justify-content: center; }
+  .dots span { width: 10px; height: 10px; border-radius: 50%; background: rgba(236,228,212,0.14); transition: background .12s; }
+  .dots span.on { background: var(--brass); }
+
+  .side {
+    position: fixed; top: 120px; right: 24px; bottom: 20px; width: 300px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .info { flex: 0 0 auto; min-height: 150px; }
+  .info .info-title { font-size: 20px; font-weight: 800; color: var(--ivory); letter-spacing: 0; margin-bottom: 2px; }
+  .info-en { font-size: 12px; color: var(--muted); direction: ltr; text-align: right; margin-bottom: 8px; }
+  .info-fn { font-size: 14px; line-height: 1.8; }
+  .info ul { margin-top: 8px; padding-inline-start: 18px; font-size: 13px; line-height: 1.7; color: var(--muted); }
+  .info-place { margin-top: 10px; font-size: 13px; line-height: 1.7; color: var(--guide); }
+  .info-state { margin-top: 4px; font-size: 12px; color: var(--muted); }
+  .info button { margin-top: 12px; }
+  .muted { font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .school { font-size: 13px; line-height: 1.8; color: var(--muted); text-align: center; max-width: 420px; pointer-events: none; }
+  .school strong { color: var(--ivory); font-weight: 700; }
+  .timer { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .timer b { color: var(--ivory); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .timer button { padding: 6px 12px; font-size: 13px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:disabled:hover { background: rgba(236,228,212,0.08); }
+
+  .parts { flex: 1 1 0; min-height: 120px; overflow-y: auto; }
+  .parts ul { list-style: none; display: flex; flex-direction: column; gap: 3px; }
+  .parts li button {
+    width: 100%; text-align: right; border-radius: 10px; background: transparent; border-color: transparent;
+    display: flex; justify-content: space-between; align-items: center; padding: 6px 10px;
+  }
+  .parts li button:hover, .parts li button.active { background: rgba(201,162,39,0.14); border-color: rgba(201,162,39,0.35); }
+  .parts li small { color: var(--muted); font-size: 12px; }
+
+  .hint {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    font-size: 13px; color: var(--muted); line-height: 1.7; text-align: center;
+    background: rgba(31,37,41,0.75); padding: 8px 14px; border-radius: 12px;
+    border: 1px solid var(--line); white-space: nowrap;
+  }
+  .hint .legend { color: var(--guide); }
+  kbd {
+    font-family: inherit; font-size: 12px; color: var(--ivory);
+    border: 1px solid rgba(236,228,212,0.25); border-bottom-width: 2px;
+    border-radius: 5px; padding: 0 6px; margin: 0 2px;
+  }
+
+  #tag {
+    position: fixed; left: 0; top: 0; pointer-events: none;
+    transform: translate(-50%, -100%);
+    background: var(--ivory); color: var(--bg);
+    font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    opacity: 0; transition: opacity .15s; white-space: nowrap;
+  }
+  #tag.show { opacity: 1; }
+
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 15px; }
+
+  .tabs { display: none; }
+
+  @media (max-width: 900px) {
+    .hint { display: none; }
+    .title p { display: none; }
+  }
+  @media (max-width: 720px) {
+    header { flex-direction: column; top: 12px; right: 12px; left: 12px; gap: 10px; }
+    .title h1 { font-size: 20px; }
+    .actions button { padding: 8px 14px; }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); left: 12px; padding: 4px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    }
+    .tabs button {
+      min-height: 44px; padding: 8px 4px; font-size: 14px;
+      border: 0; border-radius: 10px; background: transparent;
+    }
+    .tabs button[aria-selected="true"] { background: rgba(201,162,39,0.18); color: var(--brass); }
+    .phone-panel, .side {
+      top: auto; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); left: 12px; width: auto;
+      max-height: 42vh; max-height: 42dvh; overflow-y: auto; overscroll-behavior: contain;
+    }
+    .info { min-height: 0; }
+    .parts { flex: none; min-height: 0; overflow: visible; }
+    .parts li small { display: none; }
+    .parts li button, .keypad button { min-height: 44px; }
+    .panel { background: rgba(31,37,41,0.96); }
+    body[data-tab="phone"] .side,
+    body[data-tab="info"] .phone-panel,
+    body[data-tab="parts"] .phone-panel,
+    body[data-tab="info"] .parts,
+    body[data-tab="parts"] #info { display: none; }
+  }
+  .progress { display: grid; gap: 6px; }
+  .progress-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .progress-head b { color: var(--ivory); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; border-radius: 999px; background: rgba(236,228,212,0.12); overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--guide); transition: width .3s ease; }
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tools button { padding: 8px 10px; font-size: 13px; border-radius: 12px; }
+
+  .cert-modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: rgba(15,18,20,0.72); }
+  .cert-box { width: min(600px, 100%); max-height: 92dvh; overflow-y: auto; display: grid; gap: 14px; }
+  .cert-form { display: grid; gap: 8px; }
+  .cert-form label { font-size: 14px; color: var(--muted); }
+  .cert-form input {
+    font-family: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px;
+    color: var(--ivory); background: rgba(236,228,212,0.06); border: 1px solid rgba(236,228,212,0.2);
+  }
+  .cert-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .certificate {
+    display: grid; gap: 12px; padding: 28px; text-align: center;
+    background: #fbf7ee; color: #1f2529; border: 6px double #8a6d16; border-radius: 12px;
+  }
+  .certificate h3 { font-size: 26px; font-weight: 800; color: #6b5210; }
+  .certificate p { font-size: 15px; line-height: 1.8; }
+  .certificate .cert-name { font-size: 24px; font-weight: 800; min-height: 1.5em; border-bottom: 1px solid #8a6d16; }
+  .certificate dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 12px; font-size: 14px; }
+  .certificate dt { color: #5c5c5c; }
+  .certificate dd { font-weight: 700; }
+  .certificate .cert-school { font-size: 13px; color: #5c5c5c; }
+
+  @media print {
+    html, body { overflow: visible; height: auto; background: #fff; }
+    body * { visibility: hidden; }
+    .certificate, .certificate * { visibility: visible; }
+    .cert-modal, .cert-box { position: static; display: block; max-height: none; overflow: visible; background: none; border: 0; padding: 0; }
+    .certificate { position: absolute; top: 0; right: 0; left: 0; }
+  }
+</style>
+</head>
+<body data-tab="phone">
+  <div id="loading">جارٍ تجهيز الطاولة…</div>
+  <div id="stage" role="img" aria-label="مشهد ثلاثي الأبعاد لطاولة عليها أجزاء هاتف أرضي قابلة للسحب والتوصيل"></div>
+
+  <header>
+    <div class="title">
+      <h1>ورشة الهاتف الأرضي</h1>
+      <p>أجزاء هاتف قديم مفكّكة على طاولة خشبية. اضغط على القطعة لتظهر أماكن تركيبها باللون الأخضر، ثم اسحبها إليها.</p>
+    </div>
+    <p class="school">
+      <strong>إعدادية العامرية المهنية</strong><br />
+      الأستاذة رنا · علوم صناعية · المرحلة الثالثة · القسم: اتصالات
+    </p>
+    <div class="actions">
+      <button id="scatter" type="button">بعثرة الأجزاء</button>
+      <button id="reset" type="button">إعادة الترتيب</button>
+      <button id="sound" type="button" aria-pressed="true">الصوت: تشغيل</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="لوحات الورشة">
+    <button type="button" role="tab" data-tab="phone" aria-selected="true">الهاتف</button>
+    <button type="button" role="tab" data-tab="info" aria-selected="false">الشرح</button>
+    <button type="button" role="tab" data-tab="parts" aria-selected="false">القطع</button>
+  </nav>
+
+  <section class="panel phone-panel" aria-labelledby="phone-title">
+    <h2 id="phone-title">لوحة الهاتف</h2>
+    <button id="lift" type="button" class="wide" aria-pressed="false">رفع السماعة</button>
+    <p id="status" class="status" role="status"></p>
+    <div class="keypad" role="group" aria-label="لوحة الأرقام">
+      <button type="button" data-digit="1" aria-label="اتصال بالرقم 1">1</button>
+      <button type="button" data-digit="2" aria-label="اتصال بالرقم 2">2</button>
+      <button type="button" data-digit="3" aria-label="اتصال بالرقم 3">3</button>
+      <button type="button" data-digit="4" aria-label="اتصال بالرقم 4">4</button>
+      <button type="button" data-digit="5" aria-label="اتصال بالرقم 5">5</button>
+      <button type="button" data-digit="6" aria-label="اتصال بالرقم 6">6</button>
+      <button type="button" data-digit="7" aria-label="اتصال بالرقم 7">7</button>
+      <button type="button" data-digit="8" aria-label="اتصال بالرقم 8">8</button>
+      <button type="button" data-digit="9" aria-label="اتصال بالرقم 9">9</button>
+      <button type="button" data-digit="0" aria-label="اتصال بالرقم 0">0</button>
+    </div>
+    <div class="readout">
+      <span>الرقم <b id="digitOut">–</b></span>
+      <span>النبضات <b id="pulseOut">0</b></span>
+    </div>
+    <div id="dots" class="dots" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <div class="progress">
+      <div class="progress-head">
+        <span>التوصيلات <b id="linkOut">0</b> من <b id="linkTotal">9</b></span>
+        <span>الأخطاء <b id="errorOut">0</b></span>
+      </div>
+      <div id="progressBar" class="bar" role="progressbar" aria-label="تقدم التوصيلات" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0">
+        <span id="barFill"></span>
+      </div>
+    </div>
+    <button id="ring" type="button" class="wide">رنين الجرس</button>
+    <div class="tools">
+      <button id="hint" type="button">تلميح</button>
+      <button id="certBtn" type="button" disabled>شهادة الإتمام</button>
+    </div>
+    <div class="timer">
+      <span>وقت التركيب <b id="timerOut">00:00</b></span>
+      <button id="share" type="button" disabled>مشاركة الوقت</button>
+    </div>
+  </section>
+
+  <div class="side">
+    <section id="info" class="panel info" aria-live="polite"></section>
+    <aside class="panel parts" aria-label="قائمة الأجزاء">
+      <h2>الأجزاء على الطاولة</h2>
+      <ul id="partList"></ul>
+    </aside>
+  </div>
+
+  <div id="certModal" class="cert-modal" hidden role="dialog" aria-modal="true" aria-labelledby="certTitle">
+    <section class="panel cert-box">
+      <form id="certForm" class="cert-form">
+        <label for="studentName">اسم الطالب</label>
+        <input id="studentName" name="studentName" type="text" maxlength="60" autocomplete="name" required placeholder="اكتبي اسمك الكامل" />
+        <div class="cert-actions">
+          <button id="certPrint" type="submit">طباعة الشهادة</button>
+          <button id="certClose" type="button">إغلاق</button>
+        </div>
+      </form>
+      <article class="certificate" aria-labelledby="certTitle">
+        <h3 id="certTitle">شهادة إتمام</h3>
+        <p>تشهد ورشة الهاتف الأرضي بأن الطالب</p>
+        <p id="certName" class="cert-name"></p>
+        <p>قد أتمّت تركيب الهاتف الأرضي بنجاح</p>
+        <dl>
+          <dt>الوقت</dt><dd id="certTime"></dd>
+          <dt>المحاولات الخاطئة</dt><dd id="certErrors"></dd>
+          <dt>التاريخ</dt><dd id="certDate"></dd>
+          <dt>المشروع</dt><dd>ورشة الهاتف الأرضي</dd>
+        </dl>
+        <p class="cert-school">إعدادية العامرية المهنية · الأستاذة رنا · علوم صناعية · المرحلة الثالثة · القسم: اتصالات</p>
+      </article>
+    </section>
+  </div>
+  <div class="hint">
+    اسحب القطعة لتتصل · <span class="legend">الأخضر</span> يبيّن أماكن التركيب · <kbd>Q</kbd> <kbd>E</kbd> للتدوير · <kbd>الأسهم</kbd> للنقل · نقرة لعرض الشرح
+  </div>
+
+  <div id="tag"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const clamp = THREE.MathUtils.clamp;
+const UP = new THREE.Vector3(0, 1, 0);
+const SNAP_DIST = 0.8;
+const LIFT_HEIGHT = 1.4;
+const CORD_LENGTH = 2.8;
+const CORD_DEFAULT_ENDS = { plugA: [-0.4, 0.08, 2.5], plugB: [0.4, 0.08, 2.5] };
+const GUIDE_COLOR = '#6fd98a';
+
+// عامل تكبير الهاتف: كل أبعاد القطع ومواضعها تُضرب به.
+const PHONE_SCALE = 1.15;
+
+const stage = document.getElementById('stage');
+const tag = document.getElementById('tag');
+const statusEl = document.getElementById('status');
+const liftBtn = document.getElementById('lift');
+const digitOut = document.getElementById('digitOut');
+const pulseOut = document.getElementById('pulseOut');
+const dotEls = [...document.querySelectorAll('#dots span')];
+const infoEl = document.getElementById('info');
+const partList = document.getElementById('partList');
+
+const mobileQuery = window.matchMedia('(max-width: 720px)');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+const isWeakDevice = (navigator.hardwareConcurrency || 8) <= 4 || mobileQuery.matches;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isWeakDevice ? 1.25 : 1.5));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.appendChild(renderer.domElement);
+document.getElementById('loading').remove();
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1f2529');
+scene.fog = new THREE.Fog('#1f2529', 17, 32);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0.2, 0, 0.1);
+controls.enableDamping = true;
+controls.minDistance = 5.5;
+controls.maxDistance = 18;
+controls.maxPolarAngle = Math.PI * 0.44;
+controls.enablePan = false;
+
+const HOME_OFFSET = new THREE.Vector3(0, 8.8, 10.6).sub(controls.target);
+const header = document.querySelector('header');
+const TABS_GAP = 72;
+let zoom = 0;
+
+function visibleSheetHeight() {
+  if (!mobileQuery.matches) return 0;
+  const pane = [...document.querySelectorAll('.phone-panel, .side')]
+    .find(node => getComputedStyle(node).display !== 'none');
+  return pane ? pane.offsetHeight + TABS_GAP : 0;
+}
+
+// On narrow screens the table is pulled back to fit the width and shifted up, so it stays above the bottom sheet.
+function applyViewOffset() {
+  if (!mobileQuery.matches) {
+    camera.clearViewOffset();
+    return;
+  }
+  const width = window.innerWidth, height = window.innerHeight;
+  const shift = (visibleSheetHeight() - header.offsetHeight) / 2;
+  camera.setViewOffset(width, height, 0, shift, width, height);
+}
+
+function fitCamera() {
+  const aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = aspect;
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const nextZoom = clamp(1 / aspect, 1, 2.2);
+  if (nextZoom !== zoom) {
+    zoom = nextZoom;
+    camera.position.copy(controls.target).addScaledVector(HOME_OFFSET, zoom);
+    controls.minDistance = 5.5 * zoom;
+    controls.maxDistance = 18 * zoom;
+  }
+  applyViewOffset();
+}
+
+scene.add(new THREE.HemisphereLight('#f4ead8', '#2a2420', 0.6));
+const lamp = new THREE.DirectionalLight('#ffe9c7', 2.4);
+lamp.position.set(-4, 9, 4);
+lamp.castShadow = true;
+const shadowSize = mobileQuery.matches ? 1024 : 2048;
+lamp.shadow.mapSize.set(shadowSize, shadowSize);
+lamp.shadow.camera.left = -7.5; lamp.shadow.camera.right = 7.5;
+lamp.shadow.camera.top = 7.5; lamp.shadow.camera.bottom = -7.5;
+lamp.shadow.bias = -0.0004;
+lamp.shadow.radius = 4;
+scene.add(lamp);
+const rim = new THREE.DirectionalLight('#9fb7c9', 0.6);
+rim.position.set(5, 4, -6);
+scene.add(rim);
+
+function rng(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const TEX_SCALE = mobileQuery.matches ? 0.5 : 1;
+const MAX_ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+// Textures are drawn in logical pixels and downscaled on phones to keep GPU memory low.
+function canvasTexture(w, h, draw, { srgb = true, repeat } = {}) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * TEX_SCALE));
+  c.height = Math.max(1, Math.round(h * TEX_SCALE));
+  const g = c.getContext('2d');
+  g.scale(c.width / w, c.height / h);
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = MAX_ANISO;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
+}
+
+// Color and bump maps replay the same seeded strokes so grain, knots and plank seams line up.
+function drawWood(g, w, h, { seed, planks, tones, bump = false }) {
+  const rand = rng(seed);
+  const plankH = h / planks;
+  for (let p = 0; p < planks; p++) {
+    const y0 = p * plankH;
+    const tone = tones[Math.floor(rand() * tones.length)];
+    g.fillStyle = bump ? '#808080' : tone;
+    g.fillRect(0, y0, w, plankH);
+    if (!bump) {
+      const shade = g.createLinearGradient(0, y0, 0, y0 + plankH);
+      shade.addColorStop(0, 'rgba(0,0,0,0.14)');
+      shade.addColorStop(0.5, 'rgba(255,214,160,0.05)');
+      shade.addColorStop(1, 'rgba(0,0,0,0.18)');
+      g.fillStyle = shade;
+      g.fillRect(0, y0, w, plankH);
+    }
+    g.save();
+    g.beginPath(); g.rect(0, y0, w, plankH); g.clip();
+    const knots = [];
+    const knotCount = rand() < 0.6 ? 1 + Math.floor(rand() * 2) : 0;
+    for (let k = 0; k < knotCount; k++) {
+      knots.push({ x: rand() * w, y: y0 + plankH * (0.25 + rand() * 0.5), r: 6 + rand() * 12 });
+    }
+    const lines = Math.round(plankH * 0.55);
+    for (let i = 0; i < lines; i++) {
+      const base = y0 + rand() * plankH;
+      const amp = 1 + rand() * 4;
+      const freq = 0.002 + rand() * 0.006;
+      const phase = rand() * 10;
+      const dark = rand() > 0.35;
+      const alpha = 0.05 + rand() * 0.2;
+      g.strokeStyle = bump
+        ? (dark ? `rgba(0,0,0,${alpha * 1.6})` : `rgba(255,255,255,${alpha})`)
+        : (dark ? `rgba(35,18,8,${alpha})` : `rgba(196,136,84,${alpha * 0.7})`);
+      g.lineWidth = 0.4 + rand() * 1.8;
+      g.beginPath();
+      for (let x = 0; x <= w; x += 6) {
+        let yy = base + Math.sin(x * freq + phase) * amp;
+        for (const k of knots) {
+          const dx = x - k.x, dy = yy - k.y;
+          const d2 = dx * dx + dy * dy, r2 = (k.r * 5) ** 2;
+          if (d2 < r2) yy += (dy >= 0 ? 1 : -1) * k.r * 1.6 * (1 - d2 / r2);
+        }
+        x === 0 ? g.moveTo(x, yy) : g.lineTo(x, yy);
+      }
+      g.stroke();
+    }
+    for (const k of knots) {
+      for (let r = k.r; r > 1; r -= 2) {
+        g.strokeStyle = bump ? 'rgba(0,0,0,0.3)' : `rgba(40,20,8,${0.25 + (1 - r / k.r) * 0.45})`;
+        g.lineWidth = 1.2;
+        g.beginPath(); g.ellipse(k.x, k.y, r * 2.2, r, 0, 0, Math.PI * 2); g.stroke();
+      }
+    }
+    g.restore();
+    if (p > 0) {
+      g.fillStyle = bump ? '#000000' : 'rgba(18,9,4,0.85)';
+      g.fillRect(0, y0 - 1.5, w, 3);
+    }
+  }
+}
+
+const TOP_WOOD = { seed: 7, planks: 5, tones: ['#6a4024', '#73472a', '#5f3a21', '#7a4d2d'] };
+const woodMat = new THREE.MeshPhysicalMaterial({
+  map: canvasTexture(2048, 1024, (g, w, h) => drawWood(g, w, h, TOP_WOOD)),
+  bumpMap: canvasTexture(2048, 1024, (g, w, h) => drawWood(g, w, h, { ...TOP_WOOD, bump: true }), { srgb: false }),
+  bumpScale: 1.2, roughness: 0.48, clearcoat: 0.45, clearcoatRoughness: 0.3,
+});
+
+const FRAME_WOOD = { seed: 21, planks: 1, tones: ['#4a2c18'] };
+const frameMap = canvasTexture(1024, 256, (g, w, h) => drawWood(g, w, h, FRAME_WOOD));
+const legMap = frameMap.clone();
+legMap.center.set(0.5, 0.5);
+legMap.rotation = Math.PI / 2;
+legMap.needsUpdate = true;
+const frameMat = new THREE.MeshPhysicalMaterial({ map: frameMap, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35 });
+const legMat = new THREE.MeshPhysicalMaterial({ map: legMap, roughness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.35 });
+
+const brushedMap = canvasTexture(512, 512, (g, w, h) => {
+  const rand = rng(11);
+  g.fillStyle = '#a8a8a8'; g.fillRect(0, 0, w, h);
+  g.globalAlpha = 0.35;
+  for (let i = 0; i < 1400; i++) {
+    const v = Math.floor(120 + rand() * 110);
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(0, rand() * h, w, 0.6 + rand() * 1.4);
+  }
+  g.globalAlpha = 1;
+}, { srgb: false });
+
+const plasticNoise = canvasTexture(256, 256, (g, w, h) => {
+  const rand = rng(5);
+  g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 3000; i++) {
+    const v = Math.floor(190 + rand() * 65);
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(rand() * w, rand() * h, 1 + rand() * 2, 1 + rand() * 2);
+  }
+}, { srgb: false });
+
+const windingMap = canvasTexture(64, 512, (g, w, h) => {
+  const turns = 90, step = h / turns;
+  for (let i = 0; i < turns; i++) {
+    const y = i * step;
+    const wire = g.createLinearGradient(0, y, 0, y + step);
+    wire.addColorStop(0, '#5e2c12');
+    wire.addColorStop(0.45, '#e19a62');
+    wire.addColorStop(1, '#5e2c12');
+    g.fillStyle = wire;
+    g.fillRect(0, y, w, step);
+  }
+});
+
+const micGrilleMap = canvasTexture(256, 256, (g, w, h) => {
+  g.fillStyle = '#c9cdd0'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#0d0e0f';
+  const c = w / 2;
+  for (let ring = 0; ring < 4; ring++) {
+    const r = ring * 28, count = ring === 0 ? 1 : ring * 7;
+    for (let k = 0; k < count; k++) {
+      const a = (k / count) * Math.PI * 2;
+      g.beginPath(); g.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, 7, 0, Math.PI * 2); g.fill();
+    }
+  }
+});
+
+// ---------- Contact shadow blob ----------
+const contactMap = canvasTexture(128, 128, (g, w, h) => {
+  const grad = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  grad.addColorStop(0, 'rgba(0,0,0,0.92)');
+  grad.addColorStop(0.45, 'rgba(0,0,0,0.55)');
+  grad.addColorStop(0.78, 'rgba(0,0,0,0.16)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, w, h);
+});
+const contactGeo = new THREE.PlaneGeometry(1, 1);
+const CONTACT_Y = 0.008;
+
+// Hole angles shared by the finger wheel and the printed number ring beneath it.
+const DIAL_ANGLES = Array.from({ length: 10 }, (_, i) => Math.PI * 0.35 + (i / 10) * Math.PI * 1.6);
+const DIAL_FACE_R = 0.7;
+const dialFaceMap = canvasTexture(512, 512, (g, w) => {
+  const c = w / 2, s = c / DIAL_FACE_R;
+  g.fillStyle = '#efe7d4'; g.fillRect(0, 0, w, w);
+  g.strokeStyle = '#3a3a3a'; g.lineWidth = 3;
+  g.beginPath(); g.arc(c, c, 0.62 * s, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(c, c, 0.34 * s, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#1d1f20';
+  g.font = `700 ${Math.round(0.11 * s)}px sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  DIAL_ANGLES.forEach((a, i) => {
+    g.fillText(String((i + 1) % 10), c + Math.cos(a) * 0.48 * s, c + Math.sin(a) * 0.48 * s);
+  });
+});
+
+// الطاولة أكبر قليلًا لتستوعب القطع المكبّرة.
+const TABLE_W = 10.2, TABLE_D = 6.4, TABLE_T = 0.3;
+const LIMIT_X = TABLE_W / 2 - 0.8, LIMIT_Z = TABLE_D / 2 - 0.7;
+const table = new THREE.Group();
+const top = new THREE.Mesh(new RoundedBoxGeometry(TABLE_W, TABLE_T, TABLE_D, 4, 0.07), woodMat);
+top.position.y = -TABLE_T / 2;
+top.receiveShadow = true; top.castShadow = true;
+table.add(top);
+
+// Turned legs: a lathe profile (radius, height) below a square block that joins the apron.
+const legTurned = new THREE.LatheGeometry([
+  [0, -1.9], [0.16, -1.9], [0.17, -1.84], [0.13, -1.75], [0.11, -1.27], [0.122, -0.58],
+  [0.16, -0.19], [0.18, -0.05], [0.16, 0.08], [0.13, 0.32], [0.14, 0.66], [0.18, 0.76], [0.18, 0.85], [0, 0.85],
+].map(([r, y]) => new THREE.Vector2(r, y)), 32);
+const legBlock = new RoundedBoxGeometry(0.38, 1.05, 0.38, 2, 0.03);
+const LEG_X = TABLE_W / 2 - 0.42, LEG_Z = TABLE_D / 2 - 0.42;
+[[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+  const leg = new THREE.Group();
+  const turned = new THREE.Mesh(legTurned, legMat);
+  const block = new THREE.Mesh(legBlock, legMat);
+  block.position.y = 1.36;
+  turned.castShadow = block.castShadow = true;
+  leg.add(turned, block);
+  leg.position.set(sx * LEG_X, -TABLE_T - 1.9, sz * LEG_Z);
+  table.add(leg);
+});
+
+const APRON_H = 0.46, APRON_T = 0.085, APRON_Y = -TABLE_T - APRON_H / 2;
+const apronFace = LEG_Z + 0.19 - APRON_T / 2;
+const apronSide = LEG_X + 0.19 - APRON_T / 2;
+[
+  [TABLE_W - 0.85, APRON_T, 0, apronFace], [TABLE_W - 0.85, APRON_T, 0, -apronFace],
+  [APRON_T, TABLE_D - 0.85, apronSide, 0], [APRON_T, TABLE_D - 0.85, -apronSide, 0],
+].forEach(([w, d, x, z]) => {
+  const board = new THREE.Mesh(new RoundedBoxGeometry(w, APRON_H, d, 2, 0.02), frameMat);
+  board.position.set(x, APRON_Y, z);
+  board.castShadow = true;
+  table.add(board);
+});
+const drawer = new THREE.Mesh(new RoundedBoxGeometry(2.5, 0.31, 0.04, 2, 0.012), frameMat);
+drawer.position.set(0, APRON_Y, apronFace + APRON_T / 2 + 0.02);
+const knob = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.055, 0.065, 0.085, 20),
+  new THREE.MeshStandardMaterial({ color: '#c79d48', metalness: 1, roughness: 0.3 })
+);
+knob.rotation.x = Math.PI / 2;
+knob.position.set(0, APRON_Y, apronFace + APRON_T / 2 + 0.085);
+table.add(drawer, knob);
+scene.add(table);
+
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(70, 70),
+  new THREE.MeshStandardMaterial({
+    roughness: 0.95,
+    map: canvasTexture(512, 512, (g, w, h) => {
+      const rand = rng(3);
+      g.fillStyle = '#2b3034'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 4000; i++) {
+        g.fillStyle = rand() > 0.5 ? `rgba(255,255,255,${rand() * 0.04})` : `rgba(0,0,0,${rand() * 0.08})`;
+        const s = 1 + rand() * 3;
+        g.fillRect(rand() * w, rand() * h, s, s);
+      }
+    }, { repeat: [13, 13] }),
+  })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -TABLE_T - 3.9;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// Factories, not shared instances: hover glow tints a part's own materials.
+const mats = {
+  bakelite: () => new THREE.MeshPhysicalMaterial({ color: '#2c5a4c', roughness: 0.32, roughnessMap: plasticNoise, clearcoat: 1, clearcoatRoughness: 0.1 }),
+  bakeliteDeep: () => new THREE.MeshPhysicalMaterial({ color: '#21463c', roughness: 0.38, roughnessMap: plasticNoise, clearcoat: 0.7, clearcoatRoughness: 0.18 }),
+  brass: () => new THREE.MeshStandardMaterial({ color: '#d1a54c', metalness: 1, roughness: 0.34, roughnessMap: brushedMap }),
+  copper: () => new THREE.MeshStandardMaterial({ map: windingMap, metalness: 0.85, roughness: 0.35 }),
+  ivory: () => new THREE.MeshPhysicalMaterial({ color: '#ece3cf', roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3 }),
+  dark: () => new THREE.MeshStandardMaterial({ color: '#17191b', roughness: 0.55 }),
+  rubber: () => new THREE.MeshStandardMaterial({ color: '#101112', roughness: 0.92 }),
+  steel: () => new THREE.MeshStandardMaterial({ color: '#c9cdd0', metalness: 1, roughness: 0.32, roughnessMap: brushedMap }),
+};
+
+function mesh(geo, mat) {
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+function roundedBox(w, h, d, r) {
+  return new RoundedBoxGeometry(w, h, d, 3, r);
+}
+
+// ---------- Flexible cord ----------
+class CoiledCord extends THREE.Curve {
+  constructor(a, b) {
+    super();
+    const slack = Math.max(0, 1 - a.distanceTo(b) / CORD_LENGTH);
+    const bow = 0.05 + slack * 0.9;
+    const points = [a.clone()];
+    for (const t of [0.25, 0.5, 0.75]) {
+      const p = a.clone().lerp(b, t);
+      p.y += Math.sin(t * Math.PI) * bow;
+      points.push(p);
+    }
+    points.push(b.clone());
+    this.path = new THREE.CatmullRomCurve3(points);
+    this.coils = Math.max(8, Math.round(this.path.getLength() * 6));
+  }
+  getPoint(t, target = new THREE.Vector3()) {
+    const center = this.path.getPointAt(t);
+    const tangent = this.path.getTangentAt(t);
+    const side = new THREE.Vector3().crossVectors(tangent, UP);
+    if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+    side.normalize();
+    const up = new THREE.Vector3().crossVectors(side, tangent).normalize();
+    const angle = t * this.coils * Math.PI * 2;
+    return target.copy(center)
+      .addScaledVector(side, Math.cos(angle) * 0.04)
+      .addScaledVector(up, Math.sin(angle) * 0.04);
+  }
+}
+
+// ---------- Parts ----------
+// Every part's origin sits on the surface it rests on, so ports are measured from its base.
+// Narrows a geometry toward its top, giving the sloped sides of a desk-phone shell.
+// Original normals are kept so RoundedBox bevels stay smooth.
+function taper(geo, sx, sz) {
+  geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox;
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const t = (pos.getY(i) - min.y) / (max.y - min.y);
+    pos.setX(i, pos.getX(i) * (1 + (sx - 1) * t));
+    pos.setZ(i, pos.getZ(i) * (1 + (sz - 1) * t));
+  }
+  pos.needsUpdate = true;
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+function makeBase() {
+  const g = new THREE.Group();
+  const bakelite = mats.bakelite(), deep = mats.bakeliteDeep(), steel = mats.steel(), ivory = mats.ivory(), dark = mats.dark(), rubber = mats.rubber();
+  const body = mesh(taper(roundedBox(3.45, 0.99, 2.185, 0.21), 0.86, 0.92), bakelite);
+  body.position.y = 0.54;
+  const trim = mesh(roundedBox(3.5, 0.06, 2.23, 0.025), steel);
+  trim.position.y = 0.075;
+  const panel = mesh(roundedBox(2.65, 0.035, 1.61, 0.058), deep);
+  panel.position.y = 1.05;
+  g.add(body, trim, panel);
+  [[-1.44, -0.8], [1.44, -0.8], [-1.44, 0.8], [1.44, 0.8]].forEach(([x, z]) => {
+    const foot = mesh(new THREE.CylinderGeometry(0.115, 0.126, 0.05, 20), rubber);
+    foot.position.set(x, 0.025, z);
+    g.add(foot);
+  });
+  [-1.15, 1.15].forEach(x => {
+    const post = mesh(new THREE.CylinderGeometry(0.08, 0.104, 0.37, 18), bakelite);
+    post.position.set(x, 1.22, -0.69);
+    const cap = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.07, 24), steel);
+    cap.position.set(x, 1.37, -0.69);
+    const pad = mesh(new THREE.TorusGeometry(0.126, 0.029, 8, 24), rubber);
+    pad.rotation.x = Math.PI / 2;
+    pad.position.set(x, 1.4, -0.69);
+    g.add(post, cap, pad);
+  });
+  const plunger = mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.16, 16), steel);
+  plunger.position.set(0, 1.13, -0.69);
+  const plungerTip = mesh(new THREE.CylinderGeometry(0.063, 0.063, 0.034, 16), rubber);
+  plungerTip.position.set(0, 1.22, -0.69);
+  g.add(plunger, plungerTip);
+  const jack = mesh(roundedBox(0.23, 0.23, 0.3, 0.034), ivory);
+  jack.position.set(-1.72, 0.4, 0.69);
+  const jackHole = mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.024, 16), dark);
+  jackHole.rotation.z = Math.PI / 2;
+  jackHole.position.set(-1.85, 0.4, 0.69);
+  g.add(jack, jackHole);
+  return g;
+}
+
+// Earpiece and mouthpiece shells are turned on a lathe: a radius/height profile revolved around the Y axis.
+const CUP_PROFILE = [
+  new THREE.Vector2(0, 0), new THREE.Vector2(0.219, 0), new THREE.Vector2(0.288, 0.058),
+  new THREE.Vector2(0.31, 0.184), new THREE.Vector2(0.276, 0.265), new THREE.Vector2(0, 0.265),
+];
+
+function makeHandset() {
+  const g = new THREE.Group();
+  const b = mats.bakelite(), iv = mats.ivory(), dk = mats.dark();
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-1.15, 0.299, 0),
+    new THREE.Vector3(-0.69, 0.414, 0),
+    new THREE.Vector3(0, 0.552, 0),
+    new THREE.Vector3(0.69, 0.414, 0),
+    new THREE.Vector3(1.15, 0.299, 0),
+  ]);
+  const grip = mesh(new THREE.TubeGeometry(curve, 64, 0.138, 24, false), b);
+  grip.scale.z = 1.25;
+  g.add(grip);
+  [-1.15, 1.15].forEach(x => {
+    const cup = mesh(new THREE.LatheGeometry(CUP_PROFILE, 48), b);
+    cup.position.set(x, 0.115, 0);
+    const face = mesh(new THREE.CylinderGeometry(0.219, 0.219, 0.023, 40), iv);
+    face.position.set(x, 0.38, 0);
+    g.add(cup, face);
+  });
+  const cordBlock = mesh(roundedBox(0.345, 0.092, 0.253, 0.034), dk);
+  cordBlock.position.set(0, 0.38, 0);
+  g.add(cordBlock);
+  return g;
+}
+
+function makeMicrophone() {
+  const g = new THREE.Group();
+  const shell = mesh(new THREE.LatheGeometry([
+    new THREE.Vector2(0, 0), new THREE.Vector2(0.253, 0), new THREE.Vector2(0.31, 0.069),
+    new THREE.Vector2(0.31, 0.23), new THREE.Vector2(0.265, 0.334), new THREE.Vector2(0, 0.334),
+  ], 48), mats.dark());
+  const grilleMat = mats.steel();
+  grilleMat.map = micGrilleMap;
+  const grille = mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.023, 40), grilleMat);
+  grille.position.y = 0.345;
+  const rim = mesh(new THREE.TorusGeometry(0.253, 0.023, 10, 40), mats.steel());
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.345;
+  g.add(shell, grille, rim);
+  return g;
+}
+
+function makeSpeaker() {
+  const g = new THREE.Group();
+  const shell = mesh(new THREE.LatheGeometry(CUP_PROFILE, 48), mats.bakelite());
+  const grille = mesh(new THREE.CylinderGeometry(0.219, 0.219, 0.023, 40), mats.dark());
+  grille.position.y = 0.265;
+  const diaphragm = mesh(new THREE.CylinderGeometry(0.173, 0.173, 0.017, 40), mats.steel());
+  diaphragm.position.y = 0.282;
+  const magnet = mesh(new THREE.CylinderGeometry(0.069, 0.069, 0.046, 24), mats.brass());
+  magnet.position.y = 0.265;
+  g.add(shell, grille, diaphragm, magnet);
+  for (let ring = 1; ring <= 2; ring++) {
+    const slot = mesh(new THREE.TorusGeometry(0.069 + ring * 0.058, 0.009, 6, 40), mats.dark());
+    slot.rotation.x = Math.PI / 2;
+    slot.position.y = 0.282;
+    g.add(slot);
+  }
+  return g;
+}
+
+function makeCoil() {
+  const g = new THREE.Group();
+  const flangeMat = mats.dark(), brass = mats.brass(), steel = mats.steel();
+  const winding = mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.437, 48, 1, true), mats.copper());
+  winding.position.y = 0.276;
+  const label = mesh(new THREE.CylinderGeometry(0.236, 0.236, 0.104, 48, 1, true), mats.ivory());
+  label.position.y = 0.276;
+  const core = mesh(new THREE.BoxGeometry(0.138, 0.69, 0.138), steel);
+  core.position.y = 0.299;
+  g.add(winding, label, core);
+  [0.034, 0.517].forEach(y => {
+    const flange = mesh(new THREE.CylinderGeometry(0.322, 0.322, 0.058, 40), flangeMat);
+    flange.position.y = y;
+    g.add(flange);
+  });
+  [0.4, 1.2, 2.0, 2.8].forEach(a => {
+    const terminal = mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.058, 12), brass);
+    terminal.position.set(Math.cos(a) * 0.253, 0.575, Math.sin(a) * 0.253);
+    g.add(terminal);
+  });
+  return g;
+}
+
+function makeDial() {
+  const g = new THREE.Group();
+  const iv = mats.ivory(), d = mats.dark(), br = mats.brass(), s = mats.steel();
+  const plate = mesh(new THREE.CylinderGeometry(0.828, 0.851, 0.092, 64), d);
+  plate.position.y = 0.046;
+  const face = mesh(
+    new THREE.CircleGeometry(DIAL_FACE_R * PHONE_SCALE, 64),
+    new THREE.MeshPhysicalMaterial({ map: dialFaceMap, roughness: 0.45, clearcoat: 0.3, clearcoatRoughness: 0.3 })
+  );
+  face.rotation.x = -Math.PI / 2;
+  face.position.y = 0.093;
+  g.add(plate, face);
+
+  const rotor = new THREE.Group();
+  rotor.userData.target = 0;
+  g.add(rotor);
+  // Finger wheel is one extruded disc with real holes, so the printed digits show through.
+  // After rotateX(-90deg) shape Y maps to world -Z, hence the negated sine.
+  const wheelShape = new THREE.Shape();
+  wheelShape.absarc(0, 0, 0.759, 0, Math.PI * 2, false);
+  DIAL_ANGLES.forEach(a => {
+    const hole = new THREE.Path();
+    hole.absarc(Math.cos(a) * 0.552, -Math.sin(a) * 0.552, 0.115, 0, Math.PI * 2, true);
+    wheelShape.holes.push(hole);
+  });
+  const hubHole = new THREE.Path();
+  hubHole.absarc(0, 0, 0.23, 0, Math.PI * 2, true);
+  wheelShape.holes.push(hubHole);
+  const wheelGeo = new THREE.ExtrudeGeometry(wheelShape, {
+    depth: 0.04, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.014, bevelSegments: 2, curveSegments: 40,
+  });
+  wheelGeo.rotateX(-Math.PI / 2);
+  const wheel = mesh(wheelGeo, s);
+  wheel.position.y = 0.115;
+  rotor.add(wheel);
+  const hub = mesh(new THREE.CylinderGeometry(0.219, 0.219, 0.08, 40), br);
+  hub.position.y = 0.15;
+  const card = mesh(new THREE.CircleGeometry(0.173, 40), iv);
+  card.rotation.x = -Math.PI / 2;
+  card.position.y = 0.19;
+  rotor.add(hub, card);
+
+  const stopAngle = Math.PI * 0.15;
+  const stop = mesh(roundedBox(0.08, 0.104, 0.23, 0.023), s);
+  stop.position.set(Math.cos(stopAngle) * 0.759, 0.195, Math.sin(stopAngle) * 0.759);
+  stop.rotation.y = Math.PI / 2 - stopAngle;
+  g.add(stop);
+  g.userData.rotor = rotor;
+  return g;
+}
+
+function makeCord() {
+  const g = new THREE.Group();
+  const a = new THREE.Vector3(...CORD_DEFAULT_ENDS.plugA).multiplyScalar(PHONE_SCALE);
+  const b = new THREE.Vector3(...CORD_DEFAULT_ENDS.plugB).multiplyScalar(PHONE_SCALE);
+  const tube = mesh(new THREE.TubeGeometry(new CoiledCord(a, b), 240, 0.028, 8, false), mats.dark());
+  const plugs = [0, 1].map(() => {
+    const plug = mesh(roundedBox(0.23, 0.138, 0.161, 0.023), mats.ivory());
+    g.add(plug);
+    return plug;
+  });
+  g.add(tube);
+  g.userData.tube = tube;
+  g.userData.plugs = plugs;
+  return g;
+}
+
+function makeBell() {
+  const g = new THREE.Group();
+  const br = mats.brass(), s = mats.steel(), d = mats.dark();
+  const plate = mesh(roundedBox(1.035, 0.069, 0.575, 0.023), s);
+  plate.position.y = 0.034;
+  g.add(plate);
+  br.side = THREE.DoubleSide;
+  // Gong profile (radius, height) from the open rim up to the crown.
+  const gong = new THREE.LatheGeometry([
+    [0.23, 0], [0.2277, 0.023], [0.2128, 0.069], [0.1783, 0.127], [0.1265, 0.173], [0.0633, 0.201], [0, 0.207],
+  ].map(([r, y]) => new THREE.Vector2(r, y)), 48);
+  [-0.299, 0.299].forEach(x => {
+    const stem = mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.242, 12), s);
+    stem.position.set(x, 0.155, 0);
+    const dome = mesh(gong, br);
+    dome.position.set(x, 0.276, 0);
+    const nut = mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.034, 6), s);
+    nut.position.set(x, 0.5, 0);
+    g.add(stem, dome, nut);
+  });
+  // Ringer electromagnet: two wound coils bridged by an iron yoke.
+  const copper = mats.copper();
+  [-0.092, 0.092].forEach(x => {
+    const coil = mesh(new THREE.CylinderGeometry(0.063, 0.063, 0.173, 24), copper);
+    coil.position.set(x, 0.155, 0.173);
+    const cap = mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.023, 24), d);
+    cap.position.set(x, 0.247, 0.173);
+    g.add(coil, cap);
+  });
+  const yoke = mesh(roundedBox(0.345, 0.034, 0.115, 0.012), s);
+  yoke.position.set(0, 0.27, 0.173);
+  const arm = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.345, 8), s);
+  arm.position.set(0, 0.23, 0);
+  const hammer = mesh(new THREE.SphereGeometry(0.058, 20, 14), s);
+  hammer.position.set(0, 0.437, 0);
+  g.add(yoke, arm, hammer);
+  g.userData.hammer = hammer;
+  g.userData.ringUntil = 0;
+  return g;
+}
+
+function makeFrontCover() {
+  const g = new THREE.Group();
+  const steel = mats.steel(), dark = mats.dark(), brass = mats.brass();
+  const sheet = mesh(roundedBox(2.99, 0.575, 0.069, 0.046), steel);
+  sheet.position.set(0, 0.288, 0.034);
+  g.add(sheet);
+  for (let i = 0; i < 5; i++) {
+    const slot = mesh(roundedBox(1.61, 0.023, 0.012, 0.006), dark);
+    slot.position.set(0, 0.138 + i * 0.069, 0.075);
+    g.add(slot);
+  }
+  [[-1.322, 0.483], [1.322, 0.483], [-1.322, 0.092], [1.322, 0.092]].forEach(([x, y]) => {
+    const screw = mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.023, 16), brass);
+    screw.rotation.x = Math.PI / 2;
+    screw.position.set(x, y, 0.076);
+    g.add(screw);
+  });
+  return g;
+}
+
+// Ports are local [x, y, z] positions. A rigid pair joins a port on one part to a port on another.
+// ملاحظة: مواضع المنافذ مضروبة في PHONE_SCALE لتبقى متوافقة مع الأبعاد المكبّرة.
+const S = PHONE_SCALE;
+const partDefs = [
+  {
+    id: 'base', name: 'جسم الهاتف', en: 'Base', note: 'الهيكل', make: makeBase,
+    home: [-2.76 * S, -0.46 * S], rot: 0,
+    ports: {
+      cradle: [0, 1.4 * S, -0.69 * S],
+      dialMount: [0.14 * S, 1.035 * S, 0.17 * S],
+      bellMount: [-1.15 * S, 1.035 * S, 0.345 * S],
+      coilMount: [1.38 * S, 1.035 * S, 0.4 * S],
+      frontMount: [0, 0.288 * S, 1.09 * S],
+      cordJack: [-1.85 * S, 0.4 * S, 0.69 * S],
+    },
+    info: { fn: 'الهيكل الذي تُثبَّت عليه بقية الأجزاء. فوقه شوكتا الحمل التي تستقر عليهما السماعة، ومدخل السلك على جرس المنبه، وتُركَّب عليه ملف الحث والجرس والقرص، والغطاء السفلي في مقدمته.' },
+    place: 'ابدأ به. ضع الأجزاء الأخرى فوقه وعلى واجهته الأمامية.',
+  },
+  {
+    id: 'handset', name: 'حامل السماعة', en: 'Handset', note: 'يُمسك باليد', make: makeHandset,
+    home: [0.69 * S, -2.185 * S], rot: 0,
+    ports: {
+      rest: [0, 0.4 * S, 0],
+      micSocket: [1.15 * S, 0.368 * S, 0],
+      spkSocket: [-1.15 * S, 0.368 * S, 0],
+      cordJack: [0, 0.4 * S, 0],
+    },
+    info: { fn: 'قطعة تُمسك باليد أثناء المكالمة، ويُركَّب على طرفيها الميكروفون والسماعة. تستقر على الشوكتين عند عدم الاستخدام.' },
+    place: 'فوق شوكتي الحمل في أعلى الجسم. يُركَّب الميكروفون على أحد طرفيها والسماعة على الطرف الآخر.',
+  },
+  {
+    id: 'microphone', name: 'الميكروفون', en: 'Microphone', note: 'يحوّل الصوت', make: makeMicrophone,
+    home: [3.335 * S, -2.185 * S], rot: 0,
+    ports: { socket: [0, 0, 0] },
+    info: {
+      fn: 'يحوّل الأمواج الصوتية (صوت المتكلم) إلى تيار كهربائي ليتم نقله عبر خط النقل.',
+      list: ['الكاربوني: يعتمد على تغيّر مقاومة حبيبات الكربون بالضغط.', 'السعوي: يعتمد على تغيّر السعة.'],
+    },
+    place: 'على الطرف الموجّه نحو الفم من حامل السماعة.',
+  },
+  {
+    id: 'speaker', name: 'السماعة الصوتية', en: 'Speaker', note: 'يحوّل الكهرباء إلى صوت', make: makeSpeaker,
+    home: [3.565 * S, -0.46 * S], rot: 0,
+    ports: { socket: [0, 0, 0] },
+    info: { fn: 'تحوّل الإشارات الكهربائية إلى إشارات سمعية (صوت). يمرّ التيار في ملف داخل مجال مغناطيسي فيولّد قوة تحرّك الغشاء (Diaphragm) فيُحدث تخلخلاً في الهواء.' },
+    place: 'على الطرف الموجّه نحو الأذن من حامل السماعة.',
+  },
+  {
+    id: 'coil', name: 'ملف الحث', en: 'Induction Coil', note: 'يمنع التشويش', make: makeCoil,
+    home: [3.565 * S, 1.035 * S], rot: 0,
+    ports: { socket: [0, 0, 0] },
+    info: { fn: 'ينقل الإشارة من الملف الابتدائي إلى الثانوي بالحث المتبادل. الغاية منه منع مرور التيار المستمر إلى السماعة للحصول على صوت خالٍ من التشويش.' },
+    place: 'على الجهة اليمنى من أعلى الجسم.',
+  },
+  {
+    id: 'dial', name: 'قرص الاتصال', en: 'Rotary Dial', note: 'يرسل النبضات', make: makeDial,
+    home: [1.035 * S, 1.495 * S], rot: 0,
+    ports: { mount: [0, 0, 0] },
+    info: { fn: 'يقطع التيار بعدد مرات يساوي قيمة الرقم المطلوب (مثلاً الرقم 3 يقطع التيار 3 مرات) لإرسال النبضات إلى البدالة.' },
+    place: 'في وسط أعلى الجسم، بين شوكتي الحمل وملف الحث.',
+  },
+  {
+    id: 'bell', name: 'المنبّه (الجرس)', en: 'Ringer', note: 'ينبّه بوجود مكالمة', make: makeBell,
+    home: [-1.38 * S, 1.61 * S], rot: 0,
+    ports: { mount: [0, 0, 0] },
+    info: { fn: 'ينبّه المشترك بوجود مكالمة. يتكون من مغناطيس على شكل حرف U وملفات وقطعة متحركة تطرق على صفيحتي الجرس (G1 و G2) عند مرور التيار المتردد.' },
+    place: 'على الجهة اليسرى من أعلى الجسم.',
+  },
+  {
+    id: 'cord', name: 'السلك الحلزوني', en: 'Cord', note: 'يصل السماعة بالجسم', make: makeCord,
+    flex: true,
+    info: { fn: 'يوصل السماعة بجسم الهاتف لنقل التيار بينهما. طرفاه يتصلان بالمنفذين، وطوله محدود فيتدلّى أو يُشدّ حسب المسافة بينهما.' },
+    place: 'طرفه الأول في منفذ جانب الجسم، والثاني أسفل حامل السماعة.',
+  },
+  {
+    id: 'plate', name: 'الغطاء السفلي', en: 'Front Cover', note: 'يحمي الدوائر', make: makeFrontCover,
+    home: [-3.105 * S, 2.53 * S], rot: 0,
+    ports: { mount: [0, 0.288 * S, 0] },
+    info: { fn: 'غطاء معدني يحمي الدوائر الداخلية من الغبار والعبث بها، ويُثبَّت في الواجهة الأمامية السفلية للجسم بمسامير نحاسية.' },
+    place: 'على الواجهة الأمامية السفلية لجسم الهاتف.',
+  },
+];
+
+// Rigid joints a part can make with another part: [partA, portA, partB, portB]
+const RIGID_PAIRS = [
+  ['base', 'cradle', 'handset', 'rest'],
+  ['base', 'coilMount', 'coil', 'socket'],
+  ['base', 'bellMount', 'bell', 'mount'],
+  ['base', 'dialMount', 'dial', 'mount'],
+  ['base', 'frontMount', 'plate', 'mount'],
+  ['handset', 'micSocket', 'microphone', 'socket'],
+  ['handset', 'spkSocket', 'speaker', 'socket'],
+];
+// The cord's two plugs and the ports they can plug into
+const CORD_PORTS = { plugA: ['base', 'cordJack'], plugB: ['handset', 'cordJack'] };
+
+function defaultEnds() {
+  return {
+    plugA: { link: null, free: new THREE.Vector3(...CORD_DEFAULT_ENDS.plugA).multiplyScalar(PHONE_SCALE) },
+    plugB: { link: null, free: new THREE.Vector3(...CORD_DEFAULT_ENDS.plugB).multiplyScalar(PHONE_SCALE) },
+  };
+}
+
+const parts = [];
+const byId = {};
+const pickables = [];
+partDefs.forEach(def => {
+  const g = def.make();
+  Object.assign(g.userData, {
+    def,
+    target: new THREE.Vector3(),
+    targetRot: def.rot ?? 0,
+    targetY: 0,
+    glow: 0,
+    glowTarget: 0,
+    lift: 0,
+    flex: Boolean(def.flex),
+    height: 0.2,
+    lifted: false,
+  });
+  if (def.home) {
+    g.userData.target.set(def.home[0], 0, def.home[1]);
+    g.position.copy(g.userData.target);
+    g.rotation.y = def.rot;
+    g.userData.height = new THREE.Box3().setFromObject(g).max.y;
+  }
+  g.traverse(o => { if (o.isMesh) { o.userData.part = g; pickables.push(o); } });
+  scene.add(g);
+  parts.push(g);
+  byId[def.id] = g;
+});
+byId.cord.userData.ends = defaultEnds();
+
+// ---------- Ground contact shadows ----------
+// One soft blob per part, lying flat on the table. It follows the part,
+// grows and fades as the part rises, so every piece reads as resting on the wood.
+parts.forEach(p => {
+  if (p.userData.flex) return;
+  const size = new THREE.Box3().setFromObject(p).getSize(new THREE.Vector3());
+  const shadow = new THREE.Mesh(contactGeo, new THREE.MeshBasicMaterial({
+    map: contactMap,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+    color: '#000000',
+  }));
+  shadow.rotation.order = 'YXZ';
+  shadow.rotation.set(-Math.PI / 2, 0, 0);
+  shadow.renderOrder = 1;
+  shadow.position.set(p.position.x, CONTACT_Y, p.position.z);
+  const sx = Math.max(size.x * 0.62 + 0.18, 0.34);
+  const sz = Math.max(size.z * 0.62 + 0.18, 0.34);
+  shadow.scale.set(sx, sz, 1);
+  p.userData.shadow = shadow;
+  p.userData.shadowSize = { x: sx, z: sz };
+  scene.add(shadow);
+});
+
+const snapRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.18, 0.25, 32),
+  new THREE.MeshBasicMaterial({ color: GUIDE_COLOR, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false })
+);
+snapRing.rotation.x = -Math.PI / 2;
+snapRing.visible = false;
+scene.add(snapRing);
+
+// ---------- Connection model ----------
+let rigid = [];
+const usedPorts = new Set();
+
+function portKey(p, name) { return `${p.userData.def.id}.${name}`; }
+// Parts are dragged across the table, so snapping compares positions on the table plane.
+function groundDistance(a, b) { return Math.hypot(a.x - b.x, a.z - b.z); }
+
+function rotateXZ(x, z, angle) {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return { x: x * c + z * s, z: -x * s + z * c };
+}
+
+// Port position from target transforms (used for snapping decisions)
+function portTarget(p, name) {
+  const [lx, ly, lz] = p.userData.def.ports[name];
+  const u = p.userData;
+  const r = rotateXZ(lx, lz, u.targetRot);
+  return { x: u.target.x + r.x, y: u.targetY + ly, z: u.target.z + r.z };
+}
+
+// Port position from rendered transform (used for drawing the cord)
+function portWorld(p, name) {
+  p.updateMatrixWorld(true);
+  return new THREE.Vector3(...p.userData.def.ports[name]).applyMatrix4(p.matrixWorld);
+}
+
+function endPosition(end) {
+  return end.link ? portWorld(end.link.part, end.link.port) : end.free.clone();
+}
+
+function rigidGroup(p) {
+  const group = new Set([p]);
+  const stack = [p];
+  while (stack.length) {
+    const cur = stack.pop();
+    for (const c of rigid) {
+      const other = c.a === cur ? c.b : c.b === cur ? c.a : null;
+      if (other && !group.has(other)) { group.add(other); stack.push(other); }
+    }
+  }
+  return group;
+}
+
+function linkRigid(a, pa, b, pb) {
+  rigid.push({ a, pa, b, pb });
+  usedPorts.add(portKey(a, pa));
+  usedPorts.add(portKey(b, pb));
+}
+
+function unlinkRigid(c) {
+  rigid.splice(rigid.indexOf(c), 1);
+  usedPorts.delete(portKey(c.a, c.pa));
+  usedPorts.delete(portKey(c.b, c.pb));
+}
+
+// Where the part `d` must sit (origin and rotation) so its port `pd` meets port `po` of `o`
+function attachPose(d, pd, o, po) {
+  const [lx, ly, lz] = d.userData.def.ports[pd];
+  const q = portTarget(o, po);
+  const rot = o.userData.targetRot;
+  const r = rotateXZ(lx, lz, rot);
+  return { x: q.x - r.x, y: q.y - ly, z: q.z - r.z, rot };
+}
+
+// Moves the whole group of `d` so that its port `pd` lands on port `po` of `o`
+function attachRigid(d, pd, o, po) {
+  const du = d.userData;
+  const pose = attachPose(d, pd, o, po);
+  const dTheta = pose.rot - du.targetRot;
+  const oldX = du.target.x, oldZ = du.target.z;
+  const dy = pose.y - du.targetY;
+  for (const m of rigidGroup(d)) {
+    const mu = m.userData;
+    const v = rotateXZ(mu.target.x - oldX, mu.target.z - oldZ, dTheta);
+    mu.target.x = pose.x + v.x;
+    mu.target.z = pose.z + v.z;
+    mu.targetRot += dTheta;
+    mu.targetY += dy;
+  }
+  linkRigid(d, pd, o, po);
+}
+
+function rotateGroup(p, angle) {
+  const px = p.userData.target.x, pz = p.userData.target.z;
+  for (const m of rigidGroup(p)) {
+    const mu = m.userData;
+    const v = rotateXZ(mu.target.x - px, mu.target.z - pz, angle);
+    mu.target.x = px + v.x;
+    mu.target.z = pz + v.z;
+    mu.targetRot += angle;
+  }
+  if (selectedPart && !dragging) rebuildGuides();
+}
+
+function moveGroup(group, lead, nx, nz) {
+  const cx = clamp(nx, -LIMIT_X, LIMIT_X);
+  const cz = clamp(nz, -LIMIT_Z, LIMIT_Z);
+  const dx = cx - lead.userData.target.x;
+  const dz = cz - lead.userData.target.z;
+  for (const m of group) {
+    m.userData.target.x += dx;
+    m.userData.target.z += dz;
+  }
+}
+
+function moveFreeEnds(dx, dz) {
+  for (const end of Object.values(byId.cord.userData.ends)) {
+    if (end.link) continue;
+    end.free.x = clamp(end.free.x + dx, -LIMIT_X, LIMIT_X);
+    end.free.z = clamp(end.free.z + dz, -LIMIT_Z, LIMIT_Z);
+  }
+}
+
+function unlinkEnd(end) {
+  if (!end.link) return;
+  const current = endPosition(end);
+  usedPorts.delete(portKey(end.link.part, end.link.port));
+  end.link = null;
+  end.free = current;
+}
+
+function candidatePorts(group) {
+  const pairs = [];
+  for (const [aId, aPort, bId, bPort] of RIGID_PAIRS) {
+    const a = byId[aId], b = byId[bId];
+    pairs.push([a, aPort, b, bPort], [b, bPort, a, aPort]);
+  }
+  return pairs.filter(([mine, mp, other, op]) =>
+    group.has(mine) && !group.has(other) &&
+    !usedPorts.has(portKey(mine, mp)) && !usedPorts.has(portKey(other, op)));
+}
+
+function nearestPair(pairs) {
+  let best = null;
+  for (const [mine, mp, other, op] of pairs) {
+    const d = groundDistance(portTarget(mine, mp), portTarget(other, op));
+    if (d < SNAP_DIST * PHONE_SCALE && (!best || d < best.d)) best = { d, mine, mp, other, op };
+  }
+  return best;
+}
+
+function findCordSnap() {
+  const ends = byId.cord.userData.ends;
+  let best = null;
+  for (const [endName, [partId, port]] of Object.entries(CORD_PORTS)) {
+    const end = ends[endName];
+    const part = byId[partId];
+    if (end.link || usedPorts.has(portKey(part, port))) continue;
+    const target = portTarget(part, port);
+    const d = groundDistance(end.free, target);
+    if (d < SNAP_DIST * PHONE_SCALE && (!best || d < best.d)) best = { d, endName, part, port, target };
+  }
+  return best;
+}
+
+function commitRigidSnap(group) {
+  const best = nearestPair(candidatePorts(group));
+  if (!best) return false;
+  attachRigid(best.mine, best.mp, best.other, best.op);
+  setStatus(`تم توصيل ${best.mine.userData.def.name} بـ ${best.other.userData.def.name}`);
+  return true;
+}
+
+function commitCordSnap() {
+  const best = findCordSnap();
+  if (!best) return false;
+  byId.cord.userData.ends[best.endName].link = { part: best.part, port: best.port };
+  usedPorts.add(portKey(best.part, best.port));
+  setStatus(`تم توصيل السلك بـ ${best.part.userData.def.name}`);
+  return true;
+}
+
+function settleConnections(p) {
+  if (!p.userData.flex) {
+    for (let i = 0; i < 3 && commitRigidSnap(rigidGroup(p)); i++) { /* keep snapping while parts line up */ }
+  }
+  commitCordSnap();
+  const handset = byId.handset;
+  if (rigid.some(c => (c.a === handset || c.b === handset) && (c.pa === 'rest' || c.pb === 'rest'))) {
+    handset.userData.lifted = false;
+    syncLiftButton();
+  }
+}
+
+function isConnected(p) {
+  if (p.userData.flex) return Object.values(p.userData.ends).some(e => e.link);
+  return rigid.some(c => c.a === p || c.b === p) ||
+    Object.values(byId.cord.userData.ends).some(e => e.link && e.link.part === p);
+}
+
+function detachPart(p) {
+  if (p.userData.flex) {
+    Object.values(p.userData.ends).forEach(unlinkEnd);
+    setStatus('فُصل السلك من طرفيه.');
+    return;
+  }
+  const links = rigid.filter(c => c.a === p || c.b === p);
+  const partner = links.length ? (links[0].a === p ? links[0].b : links[0].a) : null;
+  links.forEach(unlinkRigid);
+  Object.values(byId.cord.userData.ends).forEach(end => {
+    if (end.link && end.link.part === p) unlinkEnd(end);
+  });
+  if (partner) {
+    const dx = p.userData.target.x - partner.userData.target.x;
+    const dz = p.userData.target.z - partner.userData.target.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const dy = -p.userData.targetY;
+    for (const m of rigidGroup(p)) {
+      const mu = m.userData;
+      mu.target.x = clamp(mu.target.x + (dx / len) * 1.4, -LIMIT_X, LIMIT_X);
+      mu.target.z = clamp(mu.target.z + (dz / len) * 1.4, -LIMIT_Z, LIMIT_Z);
+      mu.targetY += dy;
+    }
+  }
+  if (p === byId.handset) p.userData.lifted = false;
+  syncLiftButton();
+  setStatus(`فُصلت ${p.userData.def.name} عن القطع الأخرى.`);
+}
+
+function clearConnections() {
+  while (rigid.length) unlinkRigid(rigid[0]);
+  Object.values(byId.cord.userData.ends).forEach(unlinkEnd);
+  usedPorts.clear();
+  snapRing.visible = false;
+}
+
+// ---------- Sounds (synthesized with Web Audio, no files) ----------
+const sound = { ctx: null, master: null, enabled: true };
+
+function audioContext() {
+  if (!sound.ctx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    sound.ctx = new Ctx();
+    sound.master = sound.ctx.createGain();
+    sound.master.gain.value = 0.6;
+    sound.master.connect(sound.ctx.destination);
+  }
+  if (sound.ctx.state === 'suspended') sound.ctx.resume();
+  return sound.ctx;
+}
+
+function tone({ freq, freqEnd = freq, type = 'sine', start = 0, duration = 0.15, gain = 0.3, attack = 0.005 }) {
+  const ctx = audioContext();
+  const t0 = ctx.currentTime + start;
+  const osc = ctx.createOscillator();
+  const env = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  osc.frequency.exponentialRampToValueAtTime(freqEnd, t0 + duration);
+  env.gain.setValueAtTime(0.0001, t0);
+  env.gain.exponentialRampToValueAtTime(gain, t0 + attack);
+  env.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+  osc.connect(env).connect(sound.master);
+  osc.start(t0);
+  osc.stop(t0 + duration + 0.02);
+}
+
+function noiseBurst({ start = 0, duration = 0.04, freq = 2000, q = 1, gain = 0.5 }) {
+  const ctx = audioContext();
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * duration), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = freq;
+  filter.Q.value = q;
+  const env = ctx.createGain();
+  env.gain.value = gain;
+  src.connect(filter).connect(env).connect(sound.master);
+  src.start(ctx.currentTime + start);
+}
+
+const SOUNDS = {
+  grab() {
+    noiseBurst({ duration: 0.03, freq: 1400, q: 0.8, gain: 0.25 });
+    tone({ freq: 320, freqEnd: 180, duration: 0.09, gain: 0.12 });
+  },
+  drop() {
+    tone({ freq: 140, freqEnd: 50, duration: 0.18, gain: 0.5 });
+    noiseBurst({ duration: 0.05, freq: 500, q: 0.7, gain: 0.3 });
+  },
+  snap() {
+    tone({ freq: 1046, duration: 0.12, gain: 0.25 });
+    tone({ freq: 1568, start: 0.07, duration: 0.2, gain: 0.22 });
+  },
+  tick() {
+    noiseBurst({ duration: 0.02, freq: 2600, q: 2, gain: 0.5 });
+  },
+  ring() {
+    for (const start of [0, 0.7, 1.4]) {
+      for (const freq of [440, 480]) tone({ freq, start, duration: 0.5, gain: 0.12, attack: 0.01 });
+    }
+  },
+};
+
+function play(name) {
+  if (sound.enabled) SOUNDS[name]();
+}
+
+function connectionCount() {
+  return rigid.length + Object.values(byId.cord.userData.ends).filter(end => end.link).length;
+}
+
+document.getElementById('sound').addEventListener('click', e => {
+  sound.enabled = !sound.enabled;
+  e.currentTarget.textContent = sound.enabled ? 'الصوت: تشغيل' : 'الصوت: إيقاف';
+  e.currentTarget.setAttribute('aria-pressed', String(sound.enabled));
+});
+
+// ---------- Assembly timer and sharing ----------
+const TOTAL_LINKS = RIGID_PAIRS.length + Object.keys(CORD_PORTS).length;
+const SHARE_CONTEXT = 'إعدادية العامرية المهنية · الأستاذة رنا · علوم صناعية · المرحلة الثالثة · القسم: اتصالات';
+const timerOut = document.getElementById('timerOut');
+const shareBtn = document.getElementById('share');
+const assembly = { started: false, done: false, startedAt: 0, elapsed: 0, timerId: 0, wrongAttempts: 0 };
+const linkOut = document.getElementById('linkOut');
+const linkTotal = document.getElementById('linkTotal');
+const errorOut = document.getElementById('errorOut');
+const progressBar = document.getElementById('progressBar');
+const barFill = document.getElementById('barFill');
+const certBtn = document.getElementById('certBtn');
+const certModal = document.getElementById('certModal');
+const certForm = document.getElementById('certForm');
+const studentName = document.getElementById('studentName');
+linkTotal.textContent = String(TOTAL_LINKS);
+progressBar.setAttribute('aria-valuemax', String(TOTAL_LINKS));
+
+function formatTime(ms) {
+  const seconds = Math.floor(ms / 1000);
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function showTime(ms) { timerOut.textContent = formatTime(ms); }
+
+function startAssembly() {
+  if (assembly.started || assembly.done) return;
+  assembly.started = true;
+  assembly.startedAt = performance.now();
+  assembly.timerId = setInterval(() => showTime(performance.now() - assembly.startedAt), 250);
+}
+
+function finishAssembly() {
+  clearInterval(assembly.timerId);
+  assembly.done = true;
+  assembly.elapsed = performance.now() - assembly.startedAt;
+  showTime(assembly.elapsed);
+  shareBtn.disabled = false;
+  certBtn.disabled = false;
+  setStatus(`اكتمل تركيب الهاتف في ${formatTime(assembly.elapsed)} مع ${assembly.wrongAttempts} محاولات خاطئة. يمكنك مشاركة النتيجة أو طباعة الشهادة.`);
+  play('ring');
+}
+
+function checkAssembly() {
+  if (assembly.started && !assembly.done && connectionCount() === TOTAL_LINKS) finishAssembly();
+  saveProgress();
+}
+
+const NEAR_MISS_DIST = 2.1;
+function isNearOtherPart(p, dragged) {
+  if (p.userData.flex) return false;
+  return parts.some(o => !dragged.has(o) && !o.userData.flex && groundDistance(o.position, p.position) < NEAR_MISS_DIST);
+}
+
+function recordWrongAttempt(p) {
+  assembly.wrongAttempts += 1;
+  saveProgress();
+  setStatus(`محاولة خاطئة: ${p.userData.def.name} لا تتصل بهذه القطعة. اضغط تلميح لترى المكان الصحيح.`);
+}
+
+function resetAssembly() {
+  clearInterval(assembly.timerId);
+  Object.assign(assembly, { started: false, done: false, startedAt: 0, elapsed: 0, timerId: 0, wrongAttempts: 0 });
+  showTime(0);
+  shareBtn.disabled = true;
+  certBtn.disabled = true;
+}
+
+async function shareResult() {
+  const text = `أكملت تركيب الهاتف الأرضي في ${formatTime(assembly.elapsed)} بعد ${assembly.wrongAttempts} محاولات خاطئة. ${SHARE_CONTEXT}`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'ورشة الهاتف الأرضي', text });
+    } else {
+      await navigator.clipboard.writeText(text);
+      setStatus('نُسخ نص النتيجة. يمكنك لصقه ومشاركته.');
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') setStatus('تعذّرت المشاركة. حاول مرة أخرى.');
+  }
+}
+
+shareBtn.addEventListener('click', shareResult);
+
+function openCertificate() {
+  if (!assembly.done) return;
+  certModal.hidden = false;
+  studentName.focus();
+}
+
+function closeCertificate() {
+  certModal.hidden = true;
+  certBtn.focus();
+}
+
+function printCertificate(e) {
+  e.preventDefault();
+  const name = studentName.value.trim();
+  if (!name) {
+    studentName.focus();
+    return;
+  }
+  document.getElementById('certName').textContent = name;
+  document.getElementById('certTime').textContent = formatTime(assembly.elapsed);
+  document.getElementById('certErrors').textContent = String(assembly.wrongAttempts);
+  document.getElementById('certDate').textContent = new Date().toLocaleDateString('ar');
+  window.print();
+}
+
+certBtn.addEventListener('click', openCertificate);
+certForm.addEventListener('submit', printCertificate);
+document.getElementById('certClose').addEventListener('click', closeCertificate);
+
+// ---------- Phone controls ----------
+function setStatus(text) { statusEl.textContent = text; }
+
+function updateProgress() {
+  const linked = connectionCount();
+  linkOut.textContent = String(linked);
+  barFill.style.width = `${(linked / TOTAL_LINKS) * 100}%`;
+  progressBar.setAttribute('aria-valuenow', String(linked));
+  errorOut.textContent = String(assembly.wrongAttempts);
+}
+
+function syncLiftButton() {
+  const lifted = Boolean(byId.handset.userData.lifted);
+  liftBtn.textContent = lifted ? 'إعادة السماعة' : 'رفع السماعة';
+  liftBtn.setAttribute('aria-pressed', String(lifted));
+}
+
+function setHandsetLifted(lifted) {
+  const handset = byId.handset, base = byId.base;
+  if (lifted) {
+    rigid.filter(c => (c.a === handset && c.b === base) || (c.a === base && c.b === handset))
+      .forEach(unlinkRigid);
+    for (const m of rigidGroup(handset)) m.userData.targetY += LIFT_HEIGHT * PHONE_SCALE;
+    setStatus('رُفعت السماعة إلى الأذن. أعدها إلى الشوكتين لإنهاء المكالمة.');
+  } else {
+    attachRigid(handset, 'rest', base, 'cradle');
+    setStatus('وُضعت السماعة على الشوكتين.');
+  }
+  handset.userData.lifted = lifted;
+  syncLiftButton();
+  refreshSelection();
+}
+
+const dialState = { timer: 0 };
+function setPulses(count) {
+  pulseOut.textContent = String(count);
+  dotEls.forEach((dot, i) => dot.classList.toggle('on', i < count));
+}
+
+function dialDigit(digit) {
+  const pulses = digit === 0 ? 10 : digit;
+  const rotor = byId.dial.userData.rotor;
+  clearTimeout(dialState.timer);
+  digitOut.textContent = String(digit);
+  setPulses(0);
+  rotor.userData.target = -0.14 * digit;
+  setStatus(`اتصال بالرقم ${digit}: يُرسل ${pulses} نبضة`);
+  let count = 0;
+  dialState.timer = setTimeout(() => {
+    rotor.userData.target = 0;
+    dialState.timer = setInterval(() => {
+      count += 1;
+      setPulses(count);
+      play('tick');
+      if (count === pulses) clearInterval(dialState.timer);
+    }, 180);
+  }, 400);
+}
+
+function ringBell() {
+  byId.bell.userData.ringUntil = performance.now() + 2000;
+  play('ring');
+  setStatus('الجرس يرنّ…');
+}
+
+function nextPlacement() {
+  for (const [, , placingId] of RIGID_PAIRS) {
+    const placing = byId[placingId];
+    if (rigidGroup(placing).size === 1) return placing;
+  }
+  return null;
+}
+
+function showHint() {
+  const next = nextPlacement();
+  if (next) {
+    selectPart(next);
+    setStatus(`تلميح: ${next.userData.def.name} تُركّب هنا: ${next.userData.def.place}`);
+    return;
+  }
+  const freeEnd = Object.entries(byId.cord.userData.ends).find(([, end]) => !end.link);
+  if (freeEnd) {
+    selectPart(freeEnd[0] === 'plugA' ? byId.base : byId.handset);
+    setStatus('تلميح: وصّل طرف السلك بالفتحة الخضراء في القطعة المختارة.');
+    return;
+  }
+  setStatus('الهاتف مكتمل ولا توجد توصيلات متبقية.');
+}
+
+document.querySelectorAll('.keypad button').forEach(btn => {
+  btn.addEventListener('click', () => dialDigit(Number(btn.dataset.digit)));
+});
+liftBtn.addEventListener('click', () => setHandsetLifted(!byId.handset.userData.lifted));
+document.getElementById('ring').addEventListener('click', ringBell);
+document.getElementById('hint').addEventListener('click', showHint);
+
+// ---------- Guides: where a selected part can go (green) ----------
+const guideGroup = new THREE.Group();
+scene.add(guideGroup);
+const guideRingGeo = new THREE.RingGeometry(0.14, 0.24, 40);
+const guideRingMat = new THREE.MeshBasicMaterial({ color: GUIDE_COLOR, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+const ghostMat = new THREE.MeshStandardMaterial({ color: GUIDE_COLOR, transparent: true, opacity: 0.35, roughness: 0.6, depthWrite: false, emissive: GUIDE_COLOR, emissiveIntensity: 0.25 });
+const guideRings = [];
+
+let ghostCounts = new Map();
+const ghostPool = new Map();
+
+function clearGuides() {
+  guideGroup.clear();
+  guideRings.length = 0;
+  ghostCounts = new Map();
+}
+
+function addPortRing(point) {
+  const ring = new THREE.Mesh(guideRingGeo, guideRingMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(point.x, point.y + 0.03, point.z);
+  guideGroup.add(ring);
+  guideRings.push(ring);
+}
+
+// Ghosts are built once per part and reused, so dragging does not regenerate geometry.
+function addGhost(def, pose) {
+  const index = ghostCounts.get(def.id) ?? 0;
+  ghostCounts.set(def.id, index + 1);
+  const pool = ghostPool.get(def.id) ?? [];
+  ghostPool.set(def.id, pool);
+  if (!pool[index]) {
+    const created = def.make();
+    created.traverse(o => {
+      if (!o.isMesh) return;
+      o.material = ghostMat;
+      o.castShadow = false;
+      o.receiveShadow = false;
+    });
+    pool[index] = created;
+  }
+  const ghost = pool[index];
+  ghost.position.set(pose.x, pose.y, pose.z);
+  ghost.rotation.y = pose.rot;
+  guideGroup.add(ghost);
+}
+
+function rebuildGuides() {
+  clearGuides();
+  const p = selectedPart;
+  if (!p) return;
+
+  const cordEnds = byId.cord.userData.ends;
+  for (const [endName, [partId, port]] of Object.entries(CORD_PORTS)) {
+    const host = byId[partId];
+    if (cordEnds[endName].link || usedPorts.has(portKey(host, port))) continue;
+    if (p.userData.flex || host === p) addPortRing(portTarget(host, port));
+  }
+  if (p.userData.flex) return;
+
+  for (const [aId, aPort, bId, bPort] of RIGID_PAIRS) {
+    const sides = [[byId[aId], aPort, byId[bId], bPort], [byId[bId], bPort, byId[aId], aPort]];
+    for (const [host, hostPort, placing, placingPort] of sides) {
+      if (placing !== p) continue;
+      if (rigidGroup(placing).size > 1) continue;
+      if (usedPorts.has(portKey(host, hostPort)) || usedPorts.has(portKey(placing, placingPort))) continue;
+      addPortRing(portTarget(host, hostPort));
+      addGhost(placing.userData.def, attachPose(placing, placingPort, host, hostPort));
+    }
+  }
+}
+
+// ---------- Info panel ----------
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+let selectedPart = null;
+
+function renderInfo(p) {
+  if (!p) {
+    infoEl.replaceChildren(el('p', 'اضغط على أي قطعة لعرض شرح وظيفتها، وتظهر أماكن تركيبها باللون الأخضر.', 'muted'));
+    return;
+  }
+  const { def } = p.userData;
+  const connected = isConnected(p);
+  const children = [
+    el('h2', def.name, 'info-title'),
+    el('p', def.en, 'info-en'),
+    el('p', def.info.fn, 'info-fn'),
+  ];
+  if (def.info.list) {
+    const ul = el('ul');
+    def.info.list.forEach(item => ul.append(el('li', item)));
+    children.push(ul);
+  }
+  children.push(el('p', `أين تُركَّب: ${def.place}`, 'info-place'));
+  children.push(el('p', connected ? 'الحالة: متصلة بالقطع الأخرى' : 'الحالة: غير متصلة', 'info-state'));
+  if (connected) {
+    const btn = el('button', 'فصل هذه القطعة');
+    btn.type = 'button';
+    btn.addEventListener('click', () => { detachPart(p); selectPart(p); });
+    children.push(btn);
+  }
+  if (!connected && !p.userData.flex) {
+    const rotateBtn = el('button', 'تدوير القطعة 90°');
+    rotateBtn.type = 'button';
+    rotateBtn.addEventListener('click', () => { rotateGroup(p, Math.PI / 2); refreshSelection(); });
+    children.push(rotateBtn);
+  }
+  infoEl.replaceChildren(...children);
+}
+
+function refreshSelection() {
+  renderInfo(selectedPart);
+  rebuildGuides();
+  updateProgress();
+}
+
+function selectPart(p) {
+  selectedPart = p;
+  if (p) p.userData.lift = Math.max(p.userData.lift, 0.3);
+  refreshSelection();
+}
+
+// ---------- Parts list ----------
+const listButtons = new Map();
+parts.forEach(p => {
+  const li = document.createElement('li');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.append(el('span', p.userData.def.name), el('small', p.userData.def.note));
+  btn.addEventListener('click', () => {
+    selectPart(p);
+    p.userData.glowTarget = 1;
+    setTimeout(() => { if (hovered !== p && dragging !== p) p.userData.glowTarget = 0; }, 900);
+  });
+  btn.addEventListener('mouseenter', () => { p.userData.glowTarget = 1; });
+  btn.addEventListener('mouseleave', () => { if (hovered !== p && dragging !== p) p.userData.glowTarget = 0; });
+  li.appendChild(btn);
+  partList.appendChild(li);
+  listButtons.set(p, btn);
+});
+
+// ---------- Layout buttons ----------
+function resetLayout() {
+  clearConnections();
+  resetAssembly();
+  parts.forEach(p => {
+    const u = p.userData;
+    if (u.flex) return;
+    u.target.set(u.def.home[0], 0, u.def.home[1]);
+    u.targetRot = u.def.rot;
+    u.targetY = 0;
+    u.lifted = false;
+    u.lift = 0.6;
+  });
+  byId.cord.userData.ends = defaultEnds();
+  syncLiftButton();
+  setStatus('أُعيدت الأجزاء إلى أماكنها المرتبة. اضغط على قطعة لترى أين تُركّب.');
+  refreshSelection();
+}
+
+function scatterLayout() {
+  clearConnections();
+  resetAssembly();
+  parts.forEach(p => {
+    const u = p.userData;
+    if (u.flex) return;
+    u.target.set(THREE.MathUtils.randFloat(-LIMIT_X, LIMIT_X), 0, THREE.MathUtils.randFloat(-LIMIT_Z, LIMIT_Z));
+    u.targetRot = Math.random() * Math.PI * 2;
+    u.targetY = 0;
+    u.lifted = false;
+    u.lift = 0.8;
+  });
+  byId.cord.userData.ends = {
+    plugA: { link: null, free: new THREE.Vector3(THREE.MathUtils.randFloat(-LIMIT_X, LIMIT_X), 0.08, THREE.MathUtils.randFloat(-LIMIT_Z, LIMIT_Z)) },
+    plugB: { link: null, free: new THREE.Vector3(THREE.MathUtils.randFloat(-LIMIT_X, LIMIT_X), 0.08, THREE.MathUtils.randFloat(-LIMIT_Z, LIMIT_Z)) },
+  };
+  syncLiftButton();
+  setStatus('بُعثرت الأجزاء. اضغط على قطعة لترى مكانها الصحيح.');
+  refreshSelection();
+}
+
+const PROGRESS_KEY = 'v0-workbench-progress';
+
+function hasProgress() {
+  return assembly.started || connectionCount() > 0;
+}
+
+function rearrange(layoutFn) {
+  if (hasProgress() && !window.confirm('سيُمسح التقدم الحالي وتعود القطع إلى الطاولة. هل تريد المتابعة؟')) return;
+  selectedPart = null;
+  clearGuides();
+  layoutFn();
+  saveProgress();
+}
+
+function elapsedNow() {
+  if (assembly.done) return assembly.elapsed;
+  return assembly.started ? performance.now() - assembly.startedAt : 0;
+}
+
+function saveProgress() {
+  const state = {
+    parts: parts.filter(p => !p.userData.flex).map(p => ({
+      id: p.userData.def.id,
+      x: p.userData.target.x,
+      y: p.userData.targetY,
+      z: p.userData.target.z,
+      rot: p.userData.targetRot,
+      lifted: p.userData.lifted,
+    })),
+    rigid: rigid.map(c => [c.a.userData.def.id, c.pa, c.b.userData.def.id, c.pb]),
+    cord: Object.fromEntries(Object.entries(byId.cord.userData.ends).map(([key, end]) => [key, {
+      link: end.link ? { id: end.link.part.userData.def.id, port: end.link.port } : null,
+      free: [end.free.x, end.free.y, end.free.z],
+    }])),
+    assembly: { started: assembly.started, done: assembly.done, elapsed: elapsedNow(), wrongAttempts: assembly.wrongAttempts },
+  };
+  try {
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify(state));
+  } catch {
+    // Storage can be blocked (private mode); the session still works without saved progress.
+  }
+}
+
+function restoreProgress() {
+  let state = null;
+  try {
+    state = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null');
+  } catch {
+    return;
+  }
+  if (!state || !Array.isArray(state.parts)) return;
+
+  for (const saved of state.parts) {
+    const part = byId[saved.id];
+    if (!part || part.userData.flex) continue;
+    const u = part.userData;
+    u.target.set(saved.x, 0, saved.z);
+    u.targetY = saved.y;
+    u.targetRot = saved.rot;
+    u.lifted = saved.lifted;
+  }
+  for (const [aId, pa, bId, pb] of state.rigid) {
+    if (byId[aId] && byId[bId]) linkRigid(byId[aId], pa, byId[bId], pb);
+  }
+  for (const [key, saved] of Object.entries(state.cord)) {
+    const end = byId.cord.userData.ends[key];
+    if (!end) continue;
+    end.free.set(...saved.free);
+    if (saved.link && byId[saved.link.id]) {
+      end.link = { part: byId[saved.link.id], port: saved.link.port };
+      usedPorts.add(portKey(end.link.part, end.link.port));
+    }
+  }
+
+  assembly.wrongAttempts = state.assembly?.wrongAttempts || 0;
+  if (state.assembly?.started) {
+    assembly.started = true;
+    if (state.assembly.done) {
+      assembly.done = true;
+      assembly.elapsed = state.assembly.elapsed;
+      showTime(assembly.elapsed);
+      shareBtn.disabled = false;
+      certBtn.disabled = false;
+    } else {
+      assembly.startedAt = performance.now() - (state.assembly.elapsed || 0);
+      assembly.timerId = setInterval(() => showTime(performance.now() - assembly.startedAt), 250);
+    }
+  }
+
+  const handset = byId.handset;
+  syncLiftButton();
+  if (handset.userData.lifted) setStatus('استُعيد تقدمك السابق من هذا المتصفح. السماعة مرفوعة الآن.');
+  else setStatus('استُعيد تقدمك السابق من هذا المتصفح.');
+  updateProgress();
+  refreshSelection();
+}
+
+document.getElementById('reset').addEventListener('click', () => rearrange(resetLayout));
+document.getElementById('scatter').addEventListener('click', () => rearrange(scatterLayout));
+
+// ---------- Mobile tabs ----------
+const tabButtons = [...document.querySelectorAll('.tabs [data-tab]')];
+function showTab(name) {
+  document.body.dataset.tab = name;
+  for (const btn of tabButtons) {
+    const selected = btn.dataset.tab === name;
+    btn.setAttribute('aria-selected', String(selected));
+    btn.tabIndex = selected ? 0 : -1;
+  }
+  applyViewOffset();
+}
+tabButtons.forEach(btn => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+
+// ---------- Pointer interaction ----------
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const hit = new THREE.Vector3();
+const dragHit = new THREE.Vector3();
+const offset = new THREE.Vector3();
+let hovered = null, dragging = null, dragMoved = false;
+let dragStart = { x: 0, y: 0 };
+let emptyPress = null;
+let dragGroup = new Set();
+
+function setPointer(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  pointer.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+}
+
+function pick() {
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(pickables, false);
+  return hits.length ? hits[0].object.userData.part : null;
+}
+
+function setHovered(p) {
+  if (hovered === p) return;
+  if (hovered && hovered !== dragging) hovered.userData.glowTarget = 0;
+  if (hovered) listButtons.get(hovered).classList.remove('active');
+  hovered = p;
+  if (p) { p.userData.glowTarget = 1; listButtons.get(p).classList.add('active'); }
+  renderer.domElement.style.cursor = dragging ? 'grabbing' : p ? 'grab' : 'default';
+}
+
+function updateSnapPreview() {
+  const rigidBest = nearestPair(candidatePorts(dragGroup));
+  const cordBest = findCordSnap();
+  let target = null;
+  if (rigidBest && (!cordBest || rigidBest.d <= cordBest.d)) target = portTarget(rigidBest.other, rigidBest.op);
+  else if (cordBest) target = cordBest.target;
+  snapRing.visible = Boolean(target);
+  if (target) snapRing.position.set(target.x, target.y + 0.03, target.z);
+}
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  setPointer(e);
+  const p = pick();
+  if (!p) {
+    emptyPress = { x: e.clientX, y: e.clientY };
+    return;
+  }
+  emptyPress = null;
+  if (p.userData.flex && Object.values(p.userData.ends).every(end => end.link)) {
+    setStatus('السلك مثبّت من طرفيه. افصله من شرح القطعة أولاً.');
+  }
+  dragging = p;
+  dragMoved = false;
+  play('grab');
+  dragStart = { x: e.clientX, y: e.clientY };
+  dragGroup = p.userData.flex ? new Set([p]) : rigidGroup(p);
+  selectPart(p);
+  controls.enabled = false;
+  renderer.domElement.setPointerCapture(e.pointerId);
+  raycaster.setFromCamera(pointer, camera);
+  if (raycaster.ray.intersectPlane(tablePlane, hit)) {
+    dragHit.copy(hit);
+    offset.set(p.userData.target.x - hit.x, 0, p.userData.target.z - hit.z);
+  }
+  setHovered(p);
+  renderer.domElement.style.cursor = 'grabbing';
+});
+
+renderer.domElement.addEventListener('pointermove', e => {
+  setPointer(e);
+  if (dragging) {
+    if (!dragMoved && Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y) > 4) {
+      dragMoved = true;
+      startAssembly();
+    }
+    raycaster.setFromCamera(pointer, camera);
+    if (raycaster.ray.intersectPlane(tablePlane, hit)) {
+      if (dragging.userData.flex) moveFreeEnds(hit.x - dragHit.x, hit.z - dragHit.z);
+      else moveGroup(dragGroup, dragging, hit.x + offset.x, hit.z + offset.z);
+      dragHit.copy(hit);
+      updateSnapPreview();
+      rebuildGuides();
+    }
+  } else if (e.pointerType === 'mouse') {
+    setHovered(pick());
+  }
+});
+
+function handsetOnCradle() {
+  return rigid.some(c => c.pa === 'rest' || c.pb === 'rest');
+}
+
+// A plain click (no drag) on the assembled phone operates it.
+function handlePartClick(p) {
+  const handset = byId.handset;
+  if (p === handset && (handset.userData.lifted || handsetOnCradle())) setHandsetLifted(!handset.userData.lifted);
+  if (p === byId.bell) ringBell();
+}
+
+function endDrag(e) {
+  if (!dragging) return;
+  const p = dragging;
+  const wasDrag = dragMoved;
+  const dragged = dragGroup;
+  dragging = null;
+  dragGroup = new Set();
+  controls.enabled = true;
+  if (renderer.domElement.hasPointerCapture(e.pointerId)) renderer.domElement.releasePointerCapture(e.pointerId);
+  snapRing.visible = false;
+  if (wasDrag) {
+    const before = connectionCount();
+    settleConnections(p);
+    const connected = connectionCount() > before;
+    play(connected ? 'snap' : 'drop');
+    if (!connected && isNearOtherPart(p, dragged)) recordWrongAttempt(p);
+    checkAssembly();
+  }
+  else {
+    handlePartClick(p);
+    if (mobileQuery.matches && p !== byId.handset && p !== byId.bell) showTab('info');
+  }
+  selectPart(p);
+  if (e.pointerType !== 'mouse') { setHovered(null); p.userData.glowTarget = 0; }
+  else setHovered(pick());
+}
+renderer.domElement.addEventListener('pointerup', endDrag);
+renderer.domElement.addEventListener('pointercancel', endDrag);
+renderer.domElement.addEventListener('pointerleave', () => { if (!dragging) setHovered(null); });
+
+renderer.domElement.addEventListener('pointerup', e => {
+  if (emptyPress && Math.hypot(e.clientX - emptyPress.x, e.clientY - emptyPress.y) < 5) selectPart(null);
+  emptyPress = null;
+});
+
+renderer.domElement.addEventListener('dblclick', e => {
+  setPointer(e);
+  const p = pick();
+  if (p && !p.userData.flex) rotateGroup(p, Math.PI / 4);
+});
+
+renderer.domElement.addEventListener('wheel', e => {
+  if (!dragging || dragging.userData.flex) return;
+  e.preventDefault();
+  rotateGroup(dragging, Math.sign(e.deltaY) * 0.25);
+}, { passive: false });
+
+const KEY_STEP = 0.16;
+const ARROW_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+function nudgePart(p, dx, dz) {
+  startAssembly();
+  moveGroup(rigidGroup(p), p, p.userData.target.x + dx, p.userData.target.z + dz);
+  const before = connectionCount();
+  settleConnections(p);
+  if (connectionCount() > before) play('snap');
+  checkAssembly();
+  refreshSelection();
+}
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !certModal.hidden) { closeCertificate(); return; }
+  if (e.target instanceof HTMLInputElement || !certModal.hidden) return;
+  if (e.key === 'Escape') { selectPart(null); return; }
+
+  const arrow = ARROW_KEYS[e.key];
+  if (arrow && selectedPart && !selectedPart.userData.flex) {
+    e.preventDefault();
+    const scale = e.shiftKey ? 3 : 1;
+    nudgePart(selectedPart, arrow[0] * KEY_STEP * scale, arrow[1] * KEY_STEP * scale);
+    saveProgress();
+    return;
+  }
+
+  const p = dragging || hovered;
+  if (!p || p.userData.flex) return;
+  if (e.key === 'q' || e.key === 'Q' || e.key === 'ض') rotateGroup(p, 0.3);
+  if (e.key === 'e' || e.key === 'E' || e.key === 'ث') rotateGroup(p, -0.3);
+});
+
+window.addEventListener('resize', fitCamera);
+
+// ---------- Intro and animation ----------
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+parts.forEach((p, i) => {
+  if (!reduceMotion && !p.userData.flex) p.position.y = 3 + i * 0.6;
+});
+
+let cordKey = '';
+function updateCord(cord) {
+  const { tube, plugs } = cord.userData;
+  const a = endPosition(cord.userData.ends.plugA);
+  const b = endPosition(cord.userData.ends.plugB);
+  plugs[0].position.copy(a);
+  plugs[1].position.copy(b);
+  const key = `${a.x.toFixed(3)},${a.y.toFixed(3)},${a.z.toFixed(3)}|${b.x.toFixed(3)},${b.y.toFixed(3)},${b.z.toFixed(3)}`;
+  if (key === cordKey) return false;
+  cordKey = key;
+  tube.geometry.dispose();
+  tube.geometry = new THREE.TubeGeometry(new CoiledCord(a, b), 240, 0.028, 8, false);
+  return true;
+}
+
+function labelPoint(p) {
+  if (p.userData.flex) {
+    const { plugA, plugB } = p.userData.ends;
+    const mid = endPosition(plugA).lerp(endPosition(plugB), 0.5);
+    mid.y += 0.3;
+    return mid;
+  }
+  return new THREE.Vector3(p.position.x, p.position.y + p.userData.height + 0.35, p.position.z);
+}
+
+const glowColor = new THREE.Color('#c9a227');
+const lastPoses = new Map();
+let shadowsDirty = true;
+
+// Shadows are only re-rendered when something moved, since most of the table is still.
+function poseChanged(obj) {
+  const { position: pos, rotation: rot } = obj;
+  const now = [pos.x, pos.y, pos.z, rot.x, rot.y, rot.z];
+  const last = lastPoses.get(obj);
+  lastPoses.set(obj, now);
+  return !last || now.some((v, i) => Math.abs(v - last[i]) > 1e-5);
+}
+const tmpV = new THREE.Vector3();
+const clock = new THREE.Clock();
+let loopRunning = false;
+
+function animate() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const now = performance.now();
+  const k = 1 - Math.pow(0.0001, dt);
+  const kSlow = 1 - Math.pow(0.002, dt);
+
+  for (const p of parts) {
+    const u = p.userData;
+    const isDragged = dragGroup.has(p);
+    if (!u.flex) {
+      u.lift = Math.max(0, u.lift - dt * 1.6);
+      const y = u.targetY + (isDragged ? 0.5 : 0) + u.lift * 0.6;
+      p.position.x += (u.target.x - p.position.x) * k;
+      p.position.z += (u.target.z - p.position.z) * k;
+      p.position.y += (y - p.position.y) * kSlow;
+      p.rotation.y += (u.targetRot - p.rotation.y) * k;
+      const vx = u.target.x - p.position.x;
+      const vz = u.target.z - p.position.z;
+      const tilt = isDragged ? 1 : 0.3;
+      p.rotation.z = clamp(-vx * 0.25, -0.2, 0.2) * tilt;
+      p.rotation.x = clamp(vz * 0.25, -0.2, 0.2) * tilt;
+    }
+    if (poseChanged(p)) shadowsDirty = true;
+    u.glow += (u.glowTarget - u.glow) * k;
+    p.traverse(o => {
+      if (o.isMesh) { o.material.emissive.copy(glowColor); o.material.emissiveIntensity = u.glow * 0.18; }
+    });
+
+    // Contact shadow: sits flat on the table, follows the part, and softens as it lifts.
+    const shadow = u.shadow;
+    if (shadow) {
+      const height = Math.max(0, p.position.y);
+      const spread = 1 + height * 0.5;
+      shadow.position.x = p.position.x;
+      shadow.position.z = p.position.z;
+      shadow.rotation.y = p.rotation.y;
+      shadow.scale.x = u.shadowSize.x * spread;
+      shadow.scale.y = u.shadowSize.z * spread;
+      shadow.material.opacity = 0.55 / (1 + height * 1.5);
+    }
+  }
+
+  if (updateCord(byId.cord)) shadowsDirty = true;
+
+  const pulse = 1 + 0.12 * Math.sin(now * 0.006);
+  for (const ring of guideRings) ring.scale.setScalar(pulse);
+
+  const rotor = byId.dial.userData.rotor;
+  rotor.rotation.y += (rotor.userData.target - rotor.rotation.y) * (1 - Math.pow(0.001, dt));
+  if (poseChanged(rotor)) shadowsDirty = true;
+
+  const bell = byId.bell;
+  bell.userData.hammer.position.x = now < bell.userData.ringUntil ? Math.sin(now * 0.05) * 0.115 : 0;
+  if (poseChanged(bell.userData.hammer)) shadowsDirty = true;
+
+  const tagPart = dragging || hovered;
+  if (tagPart) {
+    tmpV.copy(labelPoint(tagPart)).project(camera);
+    tag.style.left = `${(tmpV.x * 0.5 + 0.5) * window.innerWidth}px`;
+    tag.style.top = `${(-tmpV.y * 0.5 + 0.5) * window.innerHeight}px`;
+    tag.textContent = tagPart.userData.def.name;
+    tag.classList.add('show');
+  } else {
+    tag.classList.remove('show');
+  }
+
+  controls.update();
+  renderer.shadowMap.needsUpdate = shadowsDirty;
+  shadowsDirty = false;
+  renderer.render(scene, camera);
+  if (document.hidden) {
+    loopRunning = false;
+    return;
+  }
+  requestAnimationFrame(animate);
+}
+
+function startLoop() {
+  if (loopRunning) return;
+  loopRunning = true;
+  clock.getDelta();
+  requestAnimationFrame(animate);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveProgress();
+  else startLoop();
+});
+window.addEventListener('pagehide', saveProgress);
+
+syncLiftButton();
+renderInfo(null);
+setStatus('اضغط على أي قطعة لتُرى مكانها الصحيح باللون الأخضر، ثم اسحبها إليه.');
+restoreProgress();
+fitCamera();
+startLoop();
+</script>
+</body>
+</html>
