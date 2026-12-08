@@ -321,8 +321,8 @@ const CORD_LENGTH = 2.8;
 const CORD_DEFAULT_ENDS = { plugA: [-0.4, 0.08, 2.5], plugB: [0.4, 0.08, 2.5] };
 const GUIDE_COLOR = '#6fd98a';
 
-// عامل تكبير الهاتف: كل أبعاد القطع ومواضعها تُضرب به.
-const PHONE_SCALE = 1.15;
+// ارتفاع إضافي صغير لجميع القطع فوق سطح الطاولة (بما فيها الجسم).
+const PART_RAISE = 0.12;
 
 const stage = document.getElementById('stage');
 const tag = document.getElementById('tag');
@@ -349,7 +349,7 @@ document.getElementById('loading').remove();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#1f2529');
-scene.fog = new THREE.Fog('#1f2529', 17, 32);
+scene.fog = new THREE.Fog('#1f2529', 16, 30);
 
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -360,12 +360,12 @@ const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerH
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0.2, 0, 0.1);
 controls.enableDamping = true;
-controls.minDistance = 5.5;
-controls.maxDistance = 18;
+controls.minDistance = 5;
+controls.maxDistance = 16;
 controls.maxPolarAngle = Math.PI * 0.44;
 controls.enablePan = false;
 
-const HOME_OFFSET = new THREE.Vector3(0, 8.8, 10.6).sub(controls.target);
+const HOME_OFFSET = new THREE.Vector3(0, 8.4, 10).sub(controls.target);
 const header = document.querySelector('header');
 const TABS_GAP = 72;
 let zoom = 0;
@@ -392,12 +392,12 @@ function fitCamera() {
   const aspect = window.innerWidth / window.innerHeight;
   camera.aspect = aspect;
   renderer.setSize(window.innerWidth, window.innerHeight);
-  const nextZoom = clamp(1 / aspect, 1, 2.2);
+  const nextZoom = clamp(0.95 / aspect, 1, 2.2);
   if (nextZoom !== zoom) {
     zoom = nextZoom;
     camera.position.copy(controls.target).addScaledVector(HOME_OFFSET, zoom);
-    controls.minDistance = 5.5 * zoom;
-    controls.maxDistance = 18 * zoom;
+    controls.minDistance = 5 * zoom;
+    controls.maxDistance = 16 * zoom;
   }
   applyViewOffset();
 }
@@ -408,8 +408,8 @@ lamp.position.set(-4, 9, 4);
 lamp.castShadow = true;
 const shadowSize = mobileQuery.matches ? 1024 : 2048;
 lamp.shadow.mapSize.set(shadowSize, shadowSize);
-lamp.shadow.camera.left = -7.5; lamp.shadow.camera.right = 7.5;
-lamp.shadow.camera.top = 7.5; lamp.shadow.camera.bottom = -7.5;
+lamp.shadow.camera.left = -7; lamp.shadow.camera.right = 7;
+lamp.shadow.camera.top = 7; lamp.shadow.camera.bottom = -7;
 lamp.shadow.bias = -0.0004;
 lamp.shadow.radius = 4;
 scene.add(lamp);
@@ -601,9 +601,8 @@ const dialFaceMap = canvasTexture(512, 512, (g, w) => {
   });
 });
 
-// الطاولة أكبر قليلًا لتستوعب القطع المكبّرة.
-const TABLE_W = 10.2, TABLE_D = 6.4, TABLE_T = 0.3;
-const LIMIT_X = TABLE_W / 2 - 0.8, LIMIT_Z = TABLE_D / 2 - 0.7;
+const TABLE_W = 9, TABLE_D = 5.6, TABLE_T = 0.28;
+const LIMIT_X = TABLE_W / 2 - 0.7, LIMIT_Z = TABLE_D / 2 - 0.6;
 const table = new THREE.Group();
 const top = new THREE.Mesh(new RoundedBoxGeometry(TABLE_W, TABLE_T, TABLE_D, 4, 0.07), woodMat);
 top.position.y = -TABLE_T / 2;
@@ -612,47 +611,47 @@ table.add(top);
 
 // Turned legs: a lathe profile (radius, height) below a square block that joins the apron.
 const legTurned = new THREE.LatheGeometry([
-  [0, -1.9], [0.16, -1.9], [0.17, -1.84], [0.13, -1.75], [0.11, -1.27], [0.122, -0.58],
-  [0.16, -0.19], [0.18, -0.05], [0.16, 0.08], [0.13, 0.32], [0.14, 0.66], [0.18, 0.76], [0.18, 0.85], [0, 0.85],
+  [0, -1.8], [0.15, -1.8], [0.16, -1.74], [0.12, -1.66], [0.1, -1.2], [0.115, -0.55],
+  [0.15, -0.18], [0.17, -0.05], [0.15, 0.08], [0.12, 0.3], [0.13, 0.62], [0.17, 0.72], [0.17, 0.8], [0, 0.8],
 ].map(([r, y]) => new THREE.Vector2(r, y)), 32);
-const legBlock = new RoundedBoxGeometry(0.38, 1.05, 0.38, 2, 0.03);
-const LEG_X = TABLE_W / 2 - 0.42, LEG_Z = TABLE_D / 2 - 0.42;
+const legBlock = new RoundedBoxGeometry(0.36, 1.0, 0.36, 2, 0.03);
+const LEG_X = TABLE_W / 2 - 0.4, LEG_Z = TABLE_D / 2 - 0.4;
 [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
   const leg = new THREE.Group();
   const turned = new THREE.Mesh(legTurned, legMat);
   const block = new THREE.Mesh(legBlock, legMat);
-  block.position.y = 1.36;
+  block.position.y = 1.3;
   turned.castShadow = block.castShadow = true;
   leg.add(turned, block);
-  leg.position.set(sx * LEG_X, -TABLE_T - 1.9, sz * LEG_Z);
+  leg.position.set(sx * LEG_X, -TABLE_T - 1.8, sz * LEG_Z);
   table.add(leg);
 });
 
-const APRON_H = 0.46, APRON_T = 0.085, APRON_Y = -TABLE_T - APRON_H / 2;
-const apronFace = LEG_Z + 0.19 - APRON_T / 2;
-const apronSide = LEG_X + 0.19 - APRON_T / 2;
+const APRON_H = 0.44, APRON_T = 0.08, APRON_Y = -TABLE_T - APRON_H / 2;
+const apronFace = LEG_Z + 0.18 - APRON_T / 2;
+const apronSide = LEG_X + 0.18 - APRON_T / 2;
 [
-  [TABLE_W - 0.85, APRON_T, 0, apronFace], [TABLE_W - 0.85, APRON_T, 0, -apronFace],
-  [APRON_T, TABLE_D - 0.85, apronSide, 0], [APRON_T, TABLE_D - 0.85, -apronSide, 0],
+  [TABLE_W - 0.8, APRON_T, 0, apronFace], [TABLE_W - 0.8, APRON_T, 0, -apronFace],
+  [APRON_T, TABLE_D - 0.8, apronSide, 0], [APRON_T, TABLE_D - 0.8, -apronSide, 0],
 ].forEach(([w, d, x, z]) => {
   const board = new THREE.Mesh(new RoundedBoxGeometry(w, APRON_H, d, 2, 0.02), frameMat);
   board.position.set(x, APRON_Y, z);
   board.castShadow = true;
   table.add(board);
 });
-const drawer = new THREE.Mesh(new RoundedBoxGeometry(2.5, 0.31, 0.04, 2, 0.012), frameMat);
+const drawer = new THREE.Mesh(new RoundedBoxGeometry(3.0, 0.3, 0.04, 2, 0.012), frameMat);
 drawer.position.set(0, APRON_Y, apronFace + APRON_T / 2 + 0.02);
 const knob = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.055, 0.065, 0.085, 20),
+  new THREE.CylinderGeometry(0.05, 0.06, 0.08, 20),
   new THREE.MeshStandardMaterial({ color: '#c79d48', metalness: 1, roughness: 0.3 })
 );
 knob.rotation.x = Math.PI / 2;
-knob.position.set(0, APRON_Y, apronFace + APRON_T / 2 + 0.085);
+knob.position.set(0, APRON_Y, apronFace + APRON_T / 2 + 0.08);
 table.add(drawer, knob);
 scene.add(table);
 
 const floor = new THREE.Mesh(
-  new THREE.PlaneGeometry(70, 70),
+  new THREE.PlaneGeometry(60, 60),
   new THREE.MeshStandardMaterial({
     roughness: 0.95,
     map: canvasTexture(512, 512, (g, w, h) => {
@@ -663,13 +662,48 @@ const floor = new THREE.Mesh(
         const s = 1 + rand() * 3;
         g.fillRect(rand() * w, rand() * h, s, s);
       }
-    }, { repeat: [13, 13] }),
+    }, { repeat: [12, 12] }),
   })
 );
 floor.rotation.x = -Math.PI / 2;
-floor.position.y = -TABLE_T - 3.9;
+floor.position.y = -TABLE_T - 3.6;
 floor.receiveShadow = true;
 scene.add(floor);
+
+// ---------- Dust motes ----------
+// Small, slow, warm specks floating in the workspace so the table reads as alive.
+const dustCount = mobileQuery.matches ? 70 : 160;
+const dustGeo = new THREE.BufferGeometry();
+const dustPos = new Float32Array(dustCount * 3);
+const dustSeed = new Float32Array(dustCount);
+const DUST_BOX = { x: 11, y: 5, z: 8, yOff: 0.4 };
+for (let i = 0; i < dustCount; i++) {
+  dustPos[i * 3] = THREE.MathUtils.randFloatSpread(DUST_BOX.x);
+  dustPos[i * 3 + 1] = Math.random() * DUST_BOX.y + DUST_BOX.yOff;
+  dustPos[i * 3 + 2] = THREE.MathUtils.randFloatSpread(DUST_BOX.z);
+  dustSeed[i] = Math.random() * Math.PI * 2;
+}
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dustMap = canvasTexture(64, 64, (g, w, h) => {
+  const grad = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+  grad.addColorStop(0, 'rgba(255,246,224,1)');
+  grad.addColorStop(0.4, 'rgba(255,240,210,0.55)');
+  grad.addColorStop(1, 'rgba(255,240,210,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, w, h);
+});
+const dustMat = new THREE.PointsMaterial({
+  size: 0.09,
+  map: dustMap,
+  color: '#fff4d9',
+  transparent: true,
+  opacity: 0.55,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  sizeAttenuation: true,
+});
+const dust = new THREE.Points(dustGeo, dustMat);
+scene.add(dust);
 
 // Factories, not shared instances: hover glow tints a part's own materials.
 const mats = {
@@ -718,8 +752,8 @@ class CoiledCord extends THREE.Curve {
     const up = new THREE.Vector3().crossVectors(side, tangent).normalize();
     const angle = t * this.coils * Math.PI * 2;
     return target.copy(center)
-      .addScaledVector(side, Math.cos(angle) * 0.04)
-      .addScaledVector(up, Math.sin(angle) * 0.04);
+      .addScaledVector(side, Math.cos(angle) * 0.045)
+      .addScaledVector(up, Math.sin(angle) * 0.045);
   }
 }
 
@@ -744,70 +778,70 @@ function taper(geo, sx, sz) {
 function makeBase() {
   const g = new THREE.Group();
   const bakelite = mats.bakelite(), deep = mats.bakeliteDeep(), steel = mats.steel(), ivory = mats.ivory(), dark = mats.dark(), rubber = mats.rubber();
-  const body = mesh(taper(roundedBox(3.45, 0.99, 2.185, 0.21), 0.86, 0.92), bakelite);
-  body.position.y = 0.54;
-  const trim = mesh(roundedBox(3.5, 0.06, 2.23, 0.025), steel);
-  trim.position.y = 0.075;
-  const panel = mesh(roundedBox(2.65, 0.035, 1.61, 0.058), deep);
-  panel.position.y = 1.05;
+  const body = mesh(taper(roundedBox(3.8, 0.86, 1.9, 0.18), 0.86, 0.92), bakelite);
+  body.position.y = 0.47;
+  const trim = mesh(roundedBox(3.84, 0.05, 1.94, 0.02), steel);
+  trim.position.y = 0.065;
+  const panel = mesh(roundedBox(3.0, 0.03, 1.4, 0.05), deep);
+  panel.position.y = 0.91;
   g.add(body, trim, panel);
-  [[-1.44, -0.8], [1.44, -0.8], [-1.44, 0.8], [1.44, 0.8]].forEach(([x, z]) => {
-    const foot = mesh(new THREE.CylinderGeometry(0.115, 0.126, 0.05, 20), rubber);
-    foot.position.set(x, 0.025, z);
+  [[-1.55, -0.7], [1.55, -0.7], [-1.55, 0.7], [1.55, 0.7]].forEach(([x, z]) => {
+    const foot = mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.04, 20), rubber);
+    foot.position.set(x, 0.02, z);
     g.add(foot);
   });
-  [-1.15, 1.15].forEach(x => {
-    const post = mesh(new THREE.CylinderGeometry(0.08, 0.104, 0.37, 18), bakelite);
-    post.position.set(x, 1.22, -0.69);
-    const cap = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.07, 24), steel);
-    cap.position.set(x, 1.37, -0.69);
-    const pad = mesh(new THREE.TorusGeometry(0.126, 0.029, 8, 24), rubber);
+  [-1.0, 1.0].forEach(x => {
+    const post = mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.32, 18), bakelite);
+    post.position.set(x, 1.06, -0.6);
+    const cap = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 24), steel);
+    cap.position.set(x, 1.19, -0.6);
+    const pad = mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 24), rubber);
     pad.rotation.x = Math.PI / 2;
-    pad.position.set(x, 1.4, -0.69);
+    pad.position.set(x, 1.22, -0.6);
     g.add(post, cap, pad);
   });
-  const plunger = mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.16, 16), steel);
-  plunger.position.set(0, 1.13, -0.69);
-  const plungerTip = mesh(new THREE.CylinderGeometry(0.063, 0.063, 0.034, 16), rubber);
-  plungerTip.position.set(0, 1.22, -0.69);
+  const plunger = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 16), steel);
+  plunger.position.set(0, 0.98, -0.6);
+  const plungerTip = mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 16), rubber);
+  plungerTip.position.set(0, 1.06, -0.6);
   g.add(plunger, plungerTip);
-  const jack = mesh(roundedBox(0.23, 0.23, 0.3, 0.034), ivory);
-  jack.position.set(-1.72, 0.4, 0.69);
-  const jackHole = mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.024, 16), dark);
+  const jack = mesh(roundedBox(0.2, 0.2, 0.26, 0.03), ivory);
+  jack.position.set(-1.75, 0.35, 0.6);
+  const jackHole = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.02, 16), dark);
   jackHole.rotation.z = Math.PI / 2;
-  jackHole.position.set(-1.85, 0.4, 0.69);
+  jackHole.position.set(-1.86, 0.35, 0.6);
   g.add(jack, jackHole);
   return g;
 }
 
 // Earpiece and mouthpiece shells are turned on a lathe: a radius/height profile revolved around the Y axis.
 const CUP_PROFILE = [
-  new THREE.Vector2(0, 0), new THREE.Vector2(0.219, 0), new THREE.Vector2(0.288, 0.058),
-  new THREE.Vector2(0.31, 0.184), new THREE.Vector2(0.276, 0.265), new THREE.Vector2(0, 0.265),
+  new THREE.Vector2(0, 0), new THREE.Vector2(0.19, 0), new THREE.Vector2(0.25, 0.05),
+  new THREE.Vector2(0.27, 0.16), new THREE.Vector2(0.24, 0.23), new THREE.Vector2(0, 0.23),
 ];
 
 function makeHandset() {
   const g = new THREE.Group();
   const b = mats.bakelite(), iv = mats.ivory(), dk = mats.dark();
   const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.15, 0.299, 0),
-    new THREE.Vector3(-0.69, 0.414, 0),
-    new THREE.Vector3(0, 0.552, 0),
-    new THREE.Vector3(0.69, 0.414, 0),
-    new THREE.Vector3(1.15, 0.299, 0),
+    new THREE.Vector3(-1.0, 0.26, 0),
+    new THREE.Vector3(-0.6, 0.36, 0),
+    new THREE.Vector3(0, 0.48, 0),
+    new THREE.Vector3(0.6, 0.36, 0),
+    new THREE.Vector3(1.0, 0.26, 0),
   ]);
-  const grip = mesh(new THREE.TubeGeometry(curve, 64, 0.138, 24, false), b);
+  const grip = mesh(new THREE.TubeGeometry(curve, 64, 0.12, 24, false), b);
   grip.scale.z = 1.25;
   g.add(grip);
-  [-1.15, 1.15].forEach(x => {
+  [-1, 1].forEach(x => {
     const cup = mesh(new THREE.LatheGeometry(CUP_PROFILE, 48), b);
-    cup.position.set(x, 0.115, 0);
-    const face = mesh(new THREE.CylinderGeometry(0.219, 0.219, 0.023, 40), iv);
-    face.position.set(x, 0.38, 0);
+    cup.position.set(x, 0.1, 0);
+    const face = mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.02, 40), iv);
+    face.position.set(x, 0.33, 0);
     g.add(cup, face);
   });
-  const cordBlock = mesh(roundedBox(0.345, 0.092, 0.253, 0.034), dk);
-  cordBlock.position.set(0, 0.38, 0);
+  const cordBlock = mesh(roundedBox(0.3, 0.08, 0.22, 0.03), dk);
+  cordBlock.position.set(0, 0.33, 0);
   g.add(cordBlock);
   return g;
 }
@@ -815,16 +849,16 @@ function makeHandset() {
 function makeMicrophone() {
   const g = new THREE.Group();
   const shell = mesh(new THREE.LatheGeometry([
-    new THREE.Vector2(0, 0), new THREE.Vector2(0.253, 0), new THREE.Vector2(0.31, 0.069),
-    new THREE.Vector2(0.31, 0.23), new THREE.Vector2(0.265, 0.334), new THREE.Vector2(0, 0.334),
+    new THREE.Vector2(0, 0), new THREE.Vector2(0.22, 0), new THREE.Vector2(0.27, 0.06),
+    new THREE.Vector2(0.27, 0.2), new THREE.Vector2(0.23, 0.29), new THREE.Vector2(0, 0.29),
   ], 48), mats.dark());
   const grilleMat = mats.steel();
   grilleMat.map = micGrilleMap;
-  const grille = mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.023, 40), grilleMat);
-  grille.position.y = 0.345;
-  const rim = mesh(new THREE.TorusGeometry(0.253, 0.023, 10, 40), mats.steel());
+  const grille = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 40), grilleMat);
+  grille.position.y = 0.3;
+  const rim = mesh(new THREE.TorusGeometry(0.22, 0.02, 10, 40), mats.steel());
   rim.rotation.x = Math.PI / 2;
-  rim.position.y = 0.345;
+  rim.position.y = 0.3;
   g.add(shell, grille, rim);
   return g;
 }
@@ -832,17 +866,17 @@ function makeMicrophone() {
 function makeSpeaker() {
   const g = new THREE.Group();
   const shell = mesh(new THREE.LatheGeometry(CUP_PROFILE, 48), mats.bakelite());
-  const grille = mesh(new THREE.CylinderGeometry(0.219, 0.219, 0.023, 40), mats.dark());
-  grille.position.y = 0.265;
-  const diaphragm = mesh(new THREE.CylinderGeometry(0.173, 0.173, 0.017, 40), mats.steel());
-  diaphragm.position.y = 0.282;
-  const magnet = mesh(new THREE.CylinderGeometry(0.069, 0.069, 0.046, 24), mats.brass());
-  magnet.position.y = 0.265;
+  const grille = mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.02, 40), mats.dark());
+  grille.position.y = 0.23;
+  const diaphragm = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.015, 40), mats.steel());
+  diaphragm.position.y = 0.245;
+  const magnet = mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 24), mats.brass());
+  magnet.position.y = 0.23;
   g.add(shell, grille, diaphragm, magnet);
   for (let ring = 1; ring <= 2; ring++) {
-    const slot = mesh(new THREE.TorusGeometry(0.069 + ring * 0.058, 0.009, 6, 40), mats.dark());
+    const slot = mesh(new THREE.TorusGeometry(0.06 + ring * 0.05, 0.008, 6, 40), mats.dark());
     slot.rotation.x = Math.PI / 2;
-    slot.position.y = 0.282;
+    slot.position.y = 0.245;
     g.add(slot);
   }
   return g;
@@ -851,21 +885,21 @@ function makeSpeaker() {
 function makeCoil() {
   const g = new THREE.Group();
   const flangeMat = mats.dark(), brass = mats.brass(), steel = mats.steel();
-  const winding = mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.437, 48, 1, true), mats.copper());
-  winding.position.y = 0.276;
-  const label = mesh(new THREE.CylinderGeometry(0.236, 0.236, 0.104, 48, 1, true), mats.ivory());
-  label.position.y = 0.276;
-  const core = mesh(new THREE.BoxGeometry(0.138, 0.69, 0.138), steel);
-  core.position.y = 0.299;
+  const winding = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.38, 48, 1, true), mats.copper());
+  winding.position.y = 0.24;
+  const label = mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.09, 48, 1, true), mats.ivory());
+  label.position.y = 0.24;
+  const core = mesh(new THREE.BoxGeometry(0.12, 0.6, 0.12), steel);
+  core.position.y = 0.26;
   g.add(winding, label, core);
-  [0.034, 0.517].forEach(y => {
-    const flange = mesh(new THREE.CylinderGeometry(0.322, 0.322, 0.058, 40), flangeMat);
+  [0.03, 0.45].forEach(y => {
+    const flange = mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 40), flangeMat);
     flange.position.y = y;
     g.add(flange);
   });
   [0.4, 1.2, 2.0, 2.8].forEach(a => {
-    const terminal = mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.058, 12), brass);
-    terminal.position.set(Math.cos(a) * 0.253, 0.575, Math.sin(a) * 0.253);
+    const terminal = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 12), brass);
+    terminal.position.set(Math.cos(a) * 0.22, 0.5, Math.sin(a) * 0.22);
     g.add(terminal);
   });
   return g;
@@ -874,14 +908,14 @@ function makeCoil() {
 function makeDial() {
   const g = new THREE.Group();
   const iv = mats.ivory(), d = mats.dark(), br = mats.brass(), s = mats.steel();
-  const plate = mesh(new THREE.CylinderGeometry(0.828, 0.851, 0.092, 64), d);
-  plate.position.y = 0.046;
+  const plate = mesh(new THREE.CylinderGeometry(0.72, 0.74, 0.08, 64), d);
+  plate.position.y = 0.04;
   const face = mesh(
-    new THREE.CircleGeometry(DIAL_FACE_R * PHONE_SCALE, 64),
+    new THREE.CircleGeometry(DIAL_FACE_R, 64),
     new THREE.MeshPhysicalMaterial({ map: dialFaceMap, roughness: 0.45, clearcoat: 0.3, clearcoatRoughness: 0.3 })
   );
   face.rotation.x = -Math.PI / 2;
-  face.position.y = 0.093;
+  face.position.y = 0.081;
   g.add(plate, face);
 
   const rotor = new THREE.Group();
@@ -890,32 +924,32 @@ function makeDial() {
   // Finger wheel is one extruded disc with real holes, so the printed digits show through.
   // After rotateX(-90deg) shape Y maps to world -Z, hence the negated sine.
   const wheelShape = new THREE.Shape();
-  wheelShape.absarc(0, 0, 0.759, 0, Math.PI * 2, false);
+  wheelShape.absarc(0, 0, 0.66, 0, Math.PI * 2, false);
   DIAL_ANGLES.forEach(a => {
     const hole = new THREE.Path();
-    hole.absarc(Math.cos(a) * 0.552, -Math.sin(a) * 0.552, 0.115, 0, Math.PI * 2, true);
+    hole.absarc(Math.cos(a) * 0.48, -Math.sin(a) * 0.48, 0.1, 0, Math.PI * 2, true);
     wheelShape.holes.push(hole);
   });
   const hubHole = new THREE.Path();
-  hubHole.absarc(0, 0, 0.23, 0, Math.PI * 2, true);
+  hubHole.absarc(0, 0, 0.2, 0, Math.PI * 2, true);
   wheelShape.holes.push(hubHole);
   const wheelGeo = new THREE.ExtrudeGeometry(wheelShape, {
-    depth: 0.04, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.014, bevelSegments: 2, curveSegments: 40,
+    depth: 0.035, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2, curveSegments: 40,
   });
   wheelGeo.rotateX(-Math.PI / 2);
   const wheel = mesh(wheelGeo, s);
-  wheel.position.y = 0.115;
+  wheel.position.y = 0.1;
   rotor.add(wheel);
-  const hub = mesh(new THREE.CylinderGeometry(0.219, 0.219, 0.08, 40), br);
-  hub.position.y = 0.15;
-  const card = mesh(new THREE.CircleGeometry(0.173, 40), iv);
+  const hub = mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.07, 40), br);
+  hub.position.y = 0.13;
+  const card = mesh(new THREE.CircleGeometry(0.15, 40), iv);
   card.rotation.x = -Math.PI / 2;
-  card.position.y = 0.19;
+  card.position.y = 0.166;
   rotor.add(hub, card);
 
   const stopAngle = Math.PI * 0.15;
-  const stop = mesh(roundedBox(0.08, 0.104, 0.23, 0.023), s);
-  stop.position.set(Math.cos(stopAngle) * 0.759, 0.195, Math.sin(stopAngle) * 0.759);
+  const stop = mesh(roundedBox(0.07, 0.09, 0.2, 0.02), s);
+  stop.position.set(Math.cos(stopAngle) * 0.66, 0.17, Math.sin(stopAngle) * 0.66);
   stop.rotation.y = Math.PI / 2 - stopAngle;
   g.add(stop);
   g.userData.rotor = rotor;
@@ -924,11 +958,11 @@ function makeDial() {
 
 function makeCord() {
   const g = new THREE.Group();
-  const a = new THREE.Vector3(...CORD_DEFAULT_ENDS.plugA).multiplyScalar(PHONE_SCALE);
-  const b = new THREE.Vector3(...CORD_DEFAULT_ENDS.plugB).multiplyScalar(PHONE_SCALE);
-  const tube = mesh(new THREE.TubeGeometry(new CoiledCord(a, b), 240, 0.028, 8, false), mats.dark());
+  const a = new THREE.Vector3(...CORD_DEFAULT_ENDS.plugA);
+  const b = new THREE.Vector3(...CORD_DEFAULT_ENDS.plugB);
+  const tube = mesh(new THREE.TubeGeometry(new CoiledCord(a, b), 240, 0.024, 8, false), mats.dark());
   const plugs = [0, 1].map(() => {
-    const plug = mesh(roundedBox(0.23, 0.138, 0.161, 0.023), mats.ivory());
+    const plug = mesh(roundedBox(0.2, 0.12, 0.14, 0.02), mats.ivory());
     g.add(plug);
     return plug;
   });
@@ -941,38 +975,38 @@ function makeCord() {
 function makeBell() {
   const g = new THREE.Group();
   const br = mats.brass(), s = mats.steel(), d = mats.dark();
-  const plate = mesh(roundedBox(1.035, 0.069, 0.575, 0.023), s);
-  plate.position.y = 0.034;
+  const plate = mesh(roundedBox(0.9, 0.06, 0.5, 0.02), s);
+  plate.position.y = 0.03;
   g.add(plate);
   br.side = THREE.DoubleSide;
   // Gong profile (radius, height) from the open rim up to the crown.
   const gong = new THREE.LatheGeometry([
-    [0.23, 0], [0.2277, 0.023], [0.2128, 0.069], [0.1783, 0.127], [0.1265, 0.173], [0.0633, 0.201], [0, 0.207],
+    [0.2, 0], [0.198, 0.02], [0.185, 0.06], [0.155, 0.11], [0.11, 0.15], [0.055, 0.175], [0, 0.18],
   ].map(([r, y]) => new THREE.Vector2(r, y)), 48);
-  [-0.299, 0.299].forEach(x => {
-    const stem = mesh(new THREE.CylinderGeometry(0.029, 0.029, 0.242, 12), s);
-    stem.position.set(x, 0.155, 0);
+  [-0.26, 0.26].forEach(x => {
+    const stem = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.21, 12), s);
+    stem.position.set(x, 0.135, 0);
     const dome = mesh(gong, br);
-    dome.position.set(x, 0.276, 0);
-    const nut = mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.034, 6), s);
-    nut.position.set(x, 0.5, 0);
+    dome.position.set(x, 0.24, 0);
+    const nut = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 6), s);
+    nut.position.set(x, 0.435, 0);
     g.add(stem, dome, nut);
   });
   // Ringer electromagnet: two wound coils bridged by an iron yoke.
   const copper = mats.copper();
-  [-0.092, 0.092].forEach(x => {
-    const coil = mesh(new THREE.CylinderGeometry(0.063, 0.063, 0.173, 24), copper);
-    coil.position.set(x, 0.155, 0.173);
-    const cap = mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.023, 24), d);
-    cap.position.set(x, 0.247, 0.173);
+  [-0.08, 0.08].forEach(x => {
+    const coil = mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.15, 24), copper);
+    coil.position.set(x, 0.135, 0.15);
+    const cap = mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.02, 24), d);
+    cap.position.set(x, 0.215, 0.15);
     g.add(coil, cap);
   });
-  const yoke = mesh(roundedBox(0.345, 0.034, 0.115, 0.012), s);
-  yoke.position.set(0, 0.27, 0.173);
-  const arm = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.345, 8), s);
-  arm.position.set(0, 0.23, 0);
-  const hammer = mesh(new THREE.SphereGeometry(0.058, 20, 14), s);
-  hammer.position.set(0, 0.437, 0);
+  const yoke = mesh(roundedBox(0.3, 0.03, 0.1, 0.01), s);
+  yoke.position.set(0, 0.235, 0.15);
+  const arm = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 8), s);
+  arm.position.set(0, 0.2, 0);
+  const hammer = mesh(new THREE.SphereGeometry(0.05, 20, 14), s);
+  hammer.position.set(0, 0.38, 0);
   g.add(yoke, arm, hammer);
   g.userData.hammer = hammer;
   g.userData.ringUntil = 0;
@@ -982,56 +1016,42 @@ function makeBell() {
 function makeFrontCover() {
   const g = new THREE.Group();
   const steel = mats.steel(), dark = mats.dark(), brass = mats.brass();
-  const sheet = mesh(roundedBox(2.99, 0.575, 0.069, 0.046), steel);
-  sheet.position.set(0, 0.288, 0.034);
+  const sheet = mesh(roundedBox(3.0, 0.5, 0.06, 0.04), steel);
+  sheet.position.set(0, 0.25, 0.03);
   g.add(sheet);
   for (let i = 0; i < 5; i++) {
-    const slot = mesh(roundedBox(1.61, 0.023, 0.012, 0.006), dark);
-    slot.position.set(0, 0.138 + i * 0.069, 0.075);
+    const slot = mesh(roundedBox(1.6, 0.02, 0.01, 0.005), dark);
+    slot.position.set(0, 0.12 + i * 0.06, 0.065);
     g.add(slot);
   }
-  [[-1.322, 0.483], [1.322, 0.483], [-1.322, 0.092], [1.322, 0.092]].forEach(([x, y]) => {
-    const screw = mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.023, 16), brass);
+  [[-1.3, 0.42], [1.3, 0.42], [-1.3, 0.08], [1.3, 0.08]].forEach(([x, y]) => {
+    const screw = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 16), brass);
     screw.rotation.x = Math.PI / 2;
-    screw.position.set(x, y, 0.076);
+    screw.position.set(x, y, 0.066);
     g.add(screw);
   });
   return g;
 }
 
 // Ports are local [x, y, z] positions. A rigid pair joins a port on one part to a port on another.
-// ملاحظة: مواضع المنافذ مضروبة في PHONE_SCALE لتبقى متوافقة مع الأبعاد المكبّرة.
-const S = PHONE_SCALE;
 const partDefs = [
   {
     id: 'base', name: 'جسم الهاتف', en: 'Base', note: 'الهيكل', make: makeBase,
-    home: [-2.76 * S, -0.46 * S], rot: 0,
-    ports: {
-      cradle: [0, 1.4 * S, -0.69 * S],
-      dialMount: [0.14 * S, 1.035 * S, 0.17 * S],
-      bellMount: [-1.15 * S, 1.035 * S, 0.345 * S],
-      coilMount: [1.38 * S, 1.035 * S, 0.4 * S],
-      frontMount: [0, 0.288 * S, 1.09 * S],
-      cordJack: [-1.85 * S, 0.4 * S, 0.69 * S],
-    },
+    home: [-2.4, -0.4], rot: 0,
+    ports: { cradle: [0, 1.22, -0.6], dialMount: [0.12, 0.9, 0.15], bellMount: [-1.0, 0.9, 0.3], coilMount: [1.2, 0.9, 0.35], frontMount: [0, 0.25, 0.95], cordJack: [-1.95, 0.35, 0.6] },
     info: { fn: 'الهيكل الذي تُثبَّت عليه بقية الأجزاء. فوقه شوكتا الحمل التي تستقر عليهما السماعة، ومدخل السلك على جرس المنبه، وتُركَّب عليه ملف الحث والجرس والقرص، والغطاء السفلي في مقدمته.' },
     place: 'ابدأ به. ضع الأجزاء الأخرى فوقه وعلى واجهته الأمامية.',
   },
   {
     id: 'handset', name: 'حامل السماعة', en: 'Handset', note: 'يُمسك باليد', make: makeHandset,
-    home: [0.69 * S, -2.185 * S], rot: 0,
-    ports: {
-      rest: [0, 0.4 * S, 0],
-      micSocket: [1.15 * S, 0.368 * S, 0],
-      spkSocket: [-1.15 * S, 0.368 * S, 0],
-      cordJack: [0, 0.4 * S, 0],
-    },
+    home: [0.6, -1.9], rot: 0,
+    ports: { rest: [0, 0.35, 0], micSocket: [1, 0.32, 0], spkSocket: [-1, 0.32, 0], cordJack: [0, 0.35, 0] },
     info: { fn: 'قطعة تُمسك باليد أثناء المكالمة، ويُركَّب على طرفيها الميكروفون والسماعة. تستقر على الشوكتين عند عدم الاستخدام.' },
     place: 'فوق شوكتي الحمل في أعلى الجسم. يُركَّب الميكروفون على أحد طرفيها والسماعة على الطرف الآخر.',
   },
   {
     id: 'microphone', name: 'الميكروفون', en: 'Microphone', note: 'يحوّل الصوت', make: makeMicrophone,
-    home: [3.335 * S, -2.185 * S], rot: 0,
+    home: [2.9, -1.9], rot: 0,
     ports: { socket: [0, 0, 0] },
     info: {
       fn: 'يحوّل الأمواج الصوتية (صوت المتكلم) إلى تيار كهربائي ليتم نقله عبر خط النقل.',
@@ -1041,28 +1061,28 @@ const partDefs = [
   },
   {
     id: 'speaker', name: 'السماعة الصوتية', en: 'Speaker', note: 'يحوّل الكهرباء إلى صوت', make: makeSpeaker,
-    home: [3.565 * S, -0.46 * S], rot: 0,
+    home: [3.1, -0.4], rot: 0,
     ports: { socket: [0, 0, 0] },
     info: { fn: 'تحوّل الإشارات الكهربائية إلى إشارات سمعية (صوت). يمرّ التيار في ملف داخل مجال مغناطيسي فيولّد قوة تحرّك الغشاء (Diaphragm) فيُحدث تخلخلاً في الهواء.' },
     place: 'على الطرف الموجّه نحو الأذن من حامل السماعة.',
   },
   {
     id: 'coil', name: 'ملف الحث', en: 'Induction Coil', note: 'يمنع التشويش', make: makeCoil,
-    home: [3.565 * S, 1.035 * S], rot: 0,
+    home: [3.1, 0.9], rot: 0,
     ports: { socket: [0, 0, 0] },
     info: { fn: 'ينقل الإشارة من الملف الابتدائي إلى الثانوي بالحث المتبادل. الغاية منه منع مرور التيار المستمر إلى السماعة للحصول على صوت خالٍ من التشويش.' },
     place: 'على الجهة اليمنى من أعلى الجسم.',
   },
   {
     id: 'dial', name: 'قرص الاتصال', en: 'Rotary Dial', note: 'يرسل النبضات', make: makeDial,
-    home: [1.035 * S, 1.495 * S], rot: 0,
+    home: [0.9, 1.3], rot: 0,
     ports: { mount: [0, 0, 0] },
     info: { fn: 'يقطع التيار بعدد مرات يساوي قيمة الرقم المطلوب (مثلاً الرقم 3 يقطع التيار 3 مرات) لإرسال النبضات إلى البدالة.' },
     place: 'في وسط أعلى الجسم، بين شوكتي الحمل وملف الحث.',
   },
   {
     id: 'bell', name: 'المنبّه (الجرس)', en: 'Ringer', note: 'ينبّه بوجود مكالمة', make: makeBell,
-    home: [-1.38 * S, 1.61 * S], rot: 0,
+    home: [-1.2, 1.4], rot: 0,
     ports: { mount: [0, 0, 0] },
     info: { fn: 'ينبّه المشترك بوجود مكالمة. يتكون من مغناطيس على شكل حرف U وملفات وقطعة متحركة تطرق على صفيحتي الجرس (G1 و G2) عند مرور التيار المتردد.' },
     place: 'على الجهة اليسرى من أعلى الجسم.',
@@ -1075,8 +1095,8 @@ const partDefs = [
   },
   {
     id: 'plate', name: 'الغطاء السفلي', en: 'Front Cover', note: 'يحمي الدوائر', make: makeFrontCover,
-    home: [-3.105 * S, 2.53 * S], rot: 0,
-    ports: { mount: [0, 0.288 * S, 0] },
+    home: [-2.7, 2.2], rot: 0,
+    ports: { mount: [0, 0.25, 0] },
     info: { fn: 'غطاء معدني يحمي الدوائر الداخلية من الغبار والعبث بها، ويُثبَّت في الواجهة الأمامية السفلية للجسم بمسامير نحاسية.' },
     place: 'على الواجهة الأمامية السفلية لجسم الهاتف.',
   },
@@ -1097,8 +1117,8 @@ const CORD_PORTS = { plugA: ['base', 'cordJack'], plugB: ['handset', 'cordJack']
 
 function defaultEnds() {
   return {
-    plugA: { link: null, free: new THREE.Vector3(...CORD_DEFAULT_ENDS.plugA).multiplyScalar(PHONE_SCALE) },
-    plugB: { link: null, free: new THREE.Vector3(...CORD_DEFAULT_ENDS.plugB).multiplyScalar(PHONE_SCALE) },
+    plugA: { link: null, free: new THREE.Vector3(...CORD_DEFAULT_ENDS.plugA) },
+    plugB: { link: null, free: new THREE.Vector3(...CORD_DEFAULT_ENDS.plugB) },
   };
 }
 
@@ -1111,7 +1131,7 @@ partDefs.forEach(def => {
     def,
     target: new THREE.Vector3(),
     targetRot: def.rot ?? 0,
-    targetY: 0,
+    targetY: PART_RAISE,
     glow: 0,
     glowTarget: 0,
     lift: 0,
@@ -1122,6 +1142,7 @@ partDefs.forEach(def => {
   if (def.home) {
     g.userData.target.set(def.home[0], 0, def.home[1]);
     g.position.copy(g.userData.target);
+    g.position.y = PART_RAISE;
     g.rotation.y = def.rot;
     g.userData.height = new THREE.Box3().setFromObject(g).max.y;
   }
@@ -1149,8 +1170,8 @@ parts.forEach(p => {
   shadow.rotation.set(-Math.PI / 2, 0, 0);
   shadow.renderOrder = 1;
   shadow.position.set(p.position.x, CONTACT_Y, p.position.z);
-  const sx = Math.max(size.x * 0.62 + 0.18, 0.34);
-  const sz = Math.max(size.z * 0.62 + 0.18, 0.34);
+  const sx = Math.max(size.x * 0.62 + 0.16, 0.3);
+  const sz = Math.max(size.z * 0.62 + 0.16, 0.3);
   shadow.scale.set(sx, sz, 1);
   p.userData.shadow = shadow;
   p.userData.shadowSize = { x: sx, z: sz };
@@ -1158,7 +1179,7 @@ parts.forEach(p => {
 });
 
 const snapRing = new THREE.Mesh(
-  new THREE.RingGeometry(0.18, 0.25, 32),
+  new THREE.RingGeometry(0.16, 0.22, 32),
   new THREE.MeshBasicMaterial({ color: GUIDE_COLOR, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false })
 );
 snapRing.rotation.x = -Math.PI / 2;
@@ -1231,20 +1252,24 @@ function attachPose(d, pd, o, po) {
 }
 
 // Moves the whole group of `d` so that its port `pd` lands on port `po` of `o`
+// The whole group is snapped to absolute target coordinates (including targetY),
+// so the joined stack can never drift below the table.
 function attachRigid(d, pd, o, po) {
   const du = d.userData;
   const pose = attachPose(d, pd, o, po);
   const dTheta = pose.rot - du.targetRot;
   const oldX = du.target.x, oldZ = du.target.z;
-  const dy = pose.y - du.targetY;
   for (const m of rigidGroup(d)) {
     const mu = m.userData;
     const v = rotateXZ(mu.target.x - oldX, mu.target.z - oldZ, dTheta);
     mu.target.x = pose.x + v.x;
     mu.target.z = pose.z + v.z;
     mu.targetRot += dTheta;
-    mu.targetY += dy;
   }
+  // Absolute Y: the dragged part lands exactly on its port height, partners follow by the same delta.
+  const dy = pose.y - du.targetY;
+  for (const m of rigidGroup(d)) m.userData.targetY += dy;
+  du.targetY = pose.y;
   linkRigid(d, pd, o, po);
 }
 
@@ -1302,7 +1327,7 @@ function nearestPair(pairs) {
   let best = null;
   for (const [mine, mp, other, op] of pairs) {
     const d = groundDistance(portTarget(mine, mp), portTarget(other, op));
-    if (d < SNAP_DIST * PHONE_SCALE && (!best || d < best.d)) best = { d, mine, mp, other, op };
+    if (d < SNAP_DIST && (!best || d < best.d)) best = { d, mine, mp, other, op };
   }
   return best;
 }
@@ -1316,7 +1341,7 @@ function findCordSnap() {
     if (end.link || usedPorts.has(portKey(part, port))) continue;
     const target = portTarget(part, port);
     const d = groundDistance(end.free, target);
-    if (d < SNAP_DIST * PHONE_SCALE && (!best || d < best.d)) best = { d, endName, part, port, target };
+    if (d < SNAP_DIST && (!best || d < best.d)) best = { d, endName, part, port, target };
   }
   return best;
 }
@@ -1372,11 +1397,11 @@ function detachPart(p) {
     const dx = p.userData.target.x - partner.userData.target.x;
     const dz = p.userData.target.z - partner.userData.target.z;
     const len = Math.hypot(dx, dz) || 1;
-    const dy = -p.userData.targetY;
+    const dy = -p.userData.targetY + PART_RAISE;
     for (const m of rigidGroup(p)) {
       const mu = m.userData;
-      mu.target.x = clamp(mu.target.x + (dx / len) * 1.4, -LIMIT_X, LIMIT_X);
-      mu.target.z = clamp(mu.target.z + (dz / len) * 1.4, -LIMIT_Z, LIMIT_Z);
+      mu.target.x = clamp(mu.target.x + (dx / len) * 1.2, -LIMIT_X, LIMIT_X);
+      mu.target.z = clamp(mu.target.z + (dz / len) * 1.2, -LIMIT_Z, LIMIT_Z);
       mu.targetY += dy;
     }
   }
@@ -1525,7 +1550,7 @@ function checkAssembly() {
   saveProgress();
 }
 
-const NEAR_MISS_DIST = 2.1;
+const NEAR_MISS_DIST = 1.8;
 function isNearOtherPart(p, dragged) {
   if (p.userData.flex) return false;
   return parts.some(o => !dragged.has(o) && !o.userData.flex && groundDistance(o.position, p.position) < NEAR_MISS_DIST);
@@ -1612,7 +1637,7 @@ function setHandsetLifted(lifted) {
   if (lifted) {
     rigid.filter(c => (c.a === handset && c.b === base) || (c.a === base && c.b === handset))
       .forEach(unlinkRigid);
-    for (const m of rigidGroup(handset)) m.userData.targetY += LIFT_HEIGHT * PHONE_SCALE;
+    for (const m of rigidGroup(handset)) m.userData.targetY += LIFT_HEIGHT;
     setStatus('رُفعت السماعة إلى الأذن. أعدها إلى الشوكتين لإنهاء المكالمة.');
   } else {
     attachRigid(handset, 'rest', base, 'cradle');
@@ -1689,7 +1714,7 @@ document.getElementById('hint').addEventListener('click', showHint);
 // ---------- Guides: where a selected part can go (green) ----------
 const guideGroup = new THREE.Group();
 scene.add(guideGroup);
-const guideRingGeo = new THREE.RingGeometry(0.14, 0.24, 40);
+const guideRingGeo = new THREE.RingGeometry(0.12, 0.2, 40);
 const guideRingMat = new THREE.MeshBasicMaterial({ color: GUIDE_COLOR, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
 const ghostMat = new THREE.MeshStandardMaterial({ color: GUIDE_COLOR, transparent: true, opacity: 0.35, roughness: 0.6, depthWrite: false, emissive: GUIDE_COLOR, emissiveIntensity: 0.25 });
 const guideRings = [];
@@ -1842,7 +1867,7 @@ function resetLayout() {
     if (u.flex) return;
     u.target.set(u.def.home[0], 0, u.def.home[1]);
     u.targetRot = u.def.rot;
-    u.targetY = 0;
+    u.targetY = PART_RAISE;
     u.lifted = false;
     u.lift = 0.6;
   });
@@ -1860,7 +1885,7 @@ function scatterLayout() {
     if (u.flex) return;
     u.target.set(THREE.MathUtils.randFloat(-LIMIT_X, LIMIT_X), 0, THREE.MathUtils.randFloat(-LIMIT_Z, LIMIT_Z));
     u.targetRot = Math.random() * Math.PI * 2;
-    u.targetY = 0;
+    u.targetY = PART_RAISE;
     u.lifted = false;
     u.lift = 0.8;
   });
@@ -2135,7 +2160,7 @@ renderer.domElement.addEventListener('wheel', e => {
   rotateGroup(dragging, Math.sign(e.deltaY) * 0.25);
 }, { passive: false });
 
-const KEY_STEP = 0.16;
+const KEY_STEP = 0.15;
 const ARROW_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 function nudgePart(p, dx, dz) {
@@ -2187,7 +2212,7 @@ function updateCord(cord) {
   if (key === cordKey) return false;
   cordKey = key;
   tube.geometry.dispose();
-  tube.geometry = new THREE.TubeGeometry(new CoiledCord(a, b), 240, 0.028, 8, false);
+  tube.geometry = new THREE.TubeGeometry(new CoiledCord(a, b), 240, 0.024, 8, false);
   return true;
 }
 
@@ -2217,6 +2242,26 @@ const tmpV = new THREE.Vector3();
 const clock = new THREE.Clock();
 let loopRunning = false;
 
+// Dust drifts slowly. Its positions are updated in-place every frame.
+const dustAttrib = dustGeo.getAttribute('position');
+function updateDust(dt, now) {
+  for (let i = 0; i < dustCount; i++) {
+    const i3 = i * 3;
+    const seed = dustSeed[i];
+    dustPos[i3] += Math.sin(now * 0.0004 + seed) * dt * 0.06;
+    dustPos[i3 + 1] += dt * (0.02 + 0.03 * Math.sin(now * 0.0003 + seed * 1.7));
+    dustPos[i3 + 2] += Math.cos(now * 0.00035 + seed * 2.1) * dt * 0.05;
+    if (dustPos[i3 + 1] > DUST_BOX.y + DUST_BOX.yOff) {
+      dustPos[i3 + 1] = DUST_BOX.yOff;
+      dustPos[i3] = THREE.MathUtils.randFloatSpread(DUST_BOX.x);
+      dustPos[i3 + 2] = THREE.MathUtils.randFloatSpread(DUST_BOX.z);
+    }
+    if (Math.abs(dustPos[i3]) > DUST_BOX.x / 2) dustPos[i3] *= -0.98;
+    if (Math.abs(dustPos[i3 + 2]) > DUST_BOX.z / 2) dustPos[i3 + 2] *= -0.98;
+  }
+  dustAttrib.needsUpdate = true;
+}
+
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const now = performance.now();
@@ -2228,7 +2273,7 @@ function animate() {
     const isDragged = dragGroup.has(p);
     if (!u.flex) {
       u.lift = Math.max(0, u.lift - dt * 1.6);
-      const y = u.targetY + (isDragged ? 0.5 : 0) + u.lift * 0.6;
+      const y = u.targetY + (isDragged ? 0.45 : 0) + u.lift * 0.6;
       p.position.x += (u.target.x - p.position.x) * k;
       p.position.z += (u.target.z - p.position.z) * k;
       p.position.y += (y - p.position.y) * kSlow;
@@ -2248,7 +2293,7 @@ function animate() {
     // Contact shadow: sits flat on the table, follows the part, and softens as it lifts.
     const shadow = u.shadow;
     if (shadow) {
-      const height = Math.max(0, p.position.y);
+      const height = Math.max(0, p.position.y - PART_RAISE);
       const spread = 1 + height * 0.5;
       shadow.position.x = p.position.x;
       shadow.position.z = p.position.z;
@@ -2260,6 +2305,7 @@ function animate() {
   }
 
   if (updateCord(byId.cord)) shadowsDirty = true;
+  updateDust(dt, now);
 
   const pulse = 1 + 0.12 * Math.sin(now * 0.006);
   for (const ring of guideRings) ring.scale.setScalar(pulse);
@@ -2269,7 +2315,7 @@ function animate() {
   if (poseChanged(rotor)) shadowsDirty = true;
 
   const bell = byId.bell;
-  bell.userData.hammer.position.x = now < bell.userData.ringUntil ? Math.sin(now * 0.05) * 0.115 : 0;
+  bell.userData.hammer.position.x = now < bell.userData.ringUntil ? Math.sin(now * 0.05) * 0.1 : 0;
   if (poseChanged(bell.userData.hammer)) shadowsDirty = true;
 
   const tagPart = dragging || hovered;
